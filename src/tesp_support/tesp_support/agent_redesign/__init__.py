@@ -2,7 +2,7 @@
 # See LICENSE file at https://github.com/pnnl/tesp
 """Redesigned device agents.
 
-Each device agent performs only two tasks:
+Each device agent performs two main tasks:
 
 1. Observe - retrieve the current physical state of the device, either from
    the GridLAB-D object (physics-based, full) or from a stub (light physics
@@ -12,5 +12,15 @@ Each device agent performs only two tasks:
    interval.
 
 Customer preference curves and bid curves are formed by device-agnostic
-scripts from the flexibility output and are not part of the device agents.
+scripts from the flexibility output and are not directly part of the device
+agents.
+
+The DSO side is split into the three entities of the DSO redesign
+(design/DSO_redesign/DSO Redesign.md):
+
+- ``dso.py`` - Distribution System Owner/Operator (DO): metering, capacity
+  and the network price adder.
+- ``dmo.py`` - Distribution Market Operator (MO): the retail market.
+- ``lse.py`` - Load-Serving Entity (LSE): tariff, wholesale procurement and
+  pricing, inflexible load, wholesale bids and billing.
 """

@@ -96,7 +96,7 @@ import numpy as np
 from scipy.linalg import expm
 
 from tesp_support.api.parse_helpers import parse_number
-from tesp_support.dsot import bid_formulation as bidding  # adjust to the package holding bid_formulation.py
+from tesp_support.agent_redesign import bid_formulation as bidding
 
 logger = logging.getLogger(__name__)
 
@@ -662,10 +662,12 @@ class ETPModel:
              Q_mass / CM]
 
     and internal and solar gains are split between the air (Q_air) and the
-    mass (Q_mass). With b held constant over a step, the exact discrete update
-    is x(t + dt) = Ad x(t) + Gd b, with Ad = expm(A dt) and
-    Gd = A^-1 (Ad - I). The model is linear, so a trajectory under any HVAC
-    heat input is the free trajectory plus a multiple of the unit response.
+    mass (Q_mass). With b held constant over a step, the exact discrete update is
+        x(t + dt) = Ad x(t) + Gd b, 
+    with Ad = expm(A dt) and Gd = A^-1 (Ad - I). 
+    
+    The model is linear, so a trajectory under any HVAC heat input is the free 
+    trajectory plus a multiple of the unit response.
     """
 
     def __init__(self, definition: HVACDefinition):
@@ -825,9 +827,9 @@ class ComfortBand:
     lower: float
     upper: float
 
-def excursion(self, temps: np.ndarray) -> np.ndarray:
-    """Distance outside the band, zero inside it [F]."""
-    return np.maximum(temps - self.upper, 0.0) + np.maximum(self.lower - temps, 0.0)
+    def excursion(self, temps: np.ndarray) -> np.ndarray:
+        """Distance outside the band, zero inside it [F]."""
+        return np.maximum(temps - self.upper, 0.0) + np.maximum(self.lower - temps, 0.0)
 
 
 def comfort_bands(cooling_setpoint: float,
@@ -1875,18 +1877,18 @@ class HVACAgentStub:
         self.rt_bid: bidding.Bid | None = None
         self.last_command: HVACSetpointCommand | None = None
 
-    # ---- Task 1 -----------------------------------------------------------
+    # ---- Observe -----------------------------------------------------------
     def observe(self, sim_time: dt.datetime) -> HVACObservation:
-        """Task 1: retrieves the current device state."""
+        """Observe: retrieves the current device state."""
         self.observation = self.observer.observe(sim_time)
         return self.observation
 
-    # ---- Task 2 -----------------------------------------------------------
+    # ---- Define Flexibility  -------------------------------------------------
     def define_flexibility(self,
                            weather: WeatherForecast,
                            house: HouseForecast,
                            horizon: MarketHorizon) -> HVACFlexibility:
-        """Task 2: defines flexibility from the latest observation."""
+        """Define Flexibility: based on the latest observation."""
         if self.observation is None:
             raise RuntimeError(f"{self.name}: observe() must be called before define_flexibility()")
         self.flexibility = self.flexibility_model.define_flexibility(

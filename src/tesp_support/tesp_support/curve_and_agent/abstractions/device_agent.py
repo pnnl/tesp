@@ -49,7 +49,7 @@
 
 """Abstract device agent — the top-level orchestrator.
 
-The agent follows a sense–decide–act loop each simulation timestep:
+The agent follows a sense-decide-act loop each simulation timestep:
     1. Observe device state from the simulator (F1)
     2. Check each MarketObject for state transitions
     3. Execute phase-appropriate functions for each transitioning market

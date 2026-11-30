@@ -3,10 +3,75 @@
 # file: substation.py
 """Manages the Transactive Control scheme for DSO+T implementation version 1
 
+This module runs one DSO (distribution system operator) as a HELICS value
+federate. A single process hosts every agent that belongs to the DSO:
+
+- one :class:`~tesp_support.dsot.dso_market.DSOMarket` (DSO-level aggregation,
+  trial wholesale clearing and substation supply curves),
+- one :class:`~tesp_support.dsot.retail_market.RetailMarket` (customer-facing
+  DA/RT market clearing),
+- a :class:`~tesp_support.dsot.forecasting.Forecasting` object (weather, load,
+  water-draw, solar and price forecasts),
+- one DER agent per controllable device: HVAC, water heater, battery, EV and PV.
+
+The federate exchanges data with GridLAB-D (device measurements in, setpoints
+and prices out), the weather federate (current conditions and forecasts) and
+the wholesale/transmission federate (DSO bids out, LMPs and cleared quantities
+in). All exchanges go through HELICS and are dispatched to agent setter methods
+by a topic map built at start-up.
+
+Market hierarchy and data flow::
+
+    DER agents --bids--> RetailMarket --scaled demand curve--> DSOMarket --bid--> wholesale (AMES)
+    DER agents <--price-- RetailMarket <--supply curve------- DSOMarket <--LMP-- wholesale (AMES)
+
+Scaling:
+    GridLAB-D models only a sample of the homes served by the DSO. Before the
+    retail buyer curves are handed to the DSO they are multiplied by
+    ``scale = number_of_customers * residential_mix / number_of_gld_homes`` and the
+    industrial load is added, so the DSO, retail clearing and wholesale bids all
+    operate at full-DSO scale. Cleared retail quantities are un-scaled again for
+    comparison with the GridLAB-D load.
+
+Timeline (default ``period_da`` = 3600 s, ``period_rt`` = 300 s; the simulation
+always starts at midnight, so a first time of 00:59:00 is t = 3540 s):
+
+======================  =====================  ===========================================
+Event                   First time / period    Action
+======================  =====================  ===========================================
+Historic load update    00:00:01 / 1 day       refresh DSO ``Q_max`` and wholesale curves
+Water heater wake-up    00:01:15 / 1 min       no action; forces a time step so HELICS
+                                               updates (e.g. tank state) are read each minute
+Retail DA bidding       00:59:00 / 1 h         forecasts, DER DA optimizations, DA bids
+DSO DA bidding          00:59:30 / 1 h         scale retail DA curves, aggregate at DSO
+DSO DA clearing         01:00:00 / 1 h         trial clearing, DA supply curves to retail
+Retail DA clearing      01:00:00 / 1 h         clear DA market, update price forecasts
+Retail RT bidding       01:04:30 / 5 min       DER RT bids + uncontrollable load bid
+DSO RT bidding          01:04:30 / 5 min       scale retail RT curve, aggregate at DSO
+DSO RT clearing         01:05:00 / 5 min       trial (or LMP-based) clearing, RT supply curve
+Retail RT clearing      01:05:00 / 5 min       clear RT market, inform DER agents
+Agent RT adjust         01:05:00 / 5 min       publish prices and setpoints to GridLAB-D
+Wholesale DA bid        09:59:30 / 1 day       publish next-day DA bid to the wholesale market
+Wholesale DA clear      14:00:00 / 1 day       read DA LMPs and cleared quantities
+Wholesale RT bid        23:59:30 / 5 min       publish RT bid to the wholesale market
+Wholesale RT clear      day 2 00:00 / 5 min    read RT LMP and cleared quantity
+Write metrics           02:30:00 / 2 h         flush metrics to disk
+======================  =====================  ===========================================
+
+When several events fall on the same time step they are processed in the order
+they appear in the main loop (bidding, then wholesale, then DSO clearing, then
+retail clearing, then agent adjustment), so e.g. the DSO supply curve is always
+built before the retail market clears against it.
+
 Public Functions:
     :dso_loop: initializes and runs the agents
 
 """
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Note: the doc-strings in this file were either written in full or modified by
+# an AI-assistant trained on the TESP codebase, and specifically this file.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 import json
 import time
@@ -34,13 +99,36 @@ from .water_heater_agent import WaterHeaterDSOT
 def inner_substation_loop(metrics_root, with_market):
     """ Helper function that initializes and runs the DSOT agents
 
-    Reads configfile. Writes *_metrics.json* upon completion.
+    Start-up:
+        1. Reads ``<metrics_root>_agent_dict.json`` (agent and market
+           configuration) and ``<metrics_root>_glm_dict.json`` (GridLAB-D model
+           metadata: houses, inverters, EVs, billing meters, climate).
+        2. Instantiates the forecaster, the DSO and retail markets, and one agent
+           per HVAC, water heater, battery, EV and PV, and registers each agent's
+           setter methods in ``topic_map`` against the HELICS topics they consume.
+        3. Creates the metrics stores (if ``MetricsInterval`` > 0).
+        4. Creates the HELICS federate from ``<metrics_root>.json`` and enters
+           executing mode.
+
+    Main loop:
+        Each iteration requests the earliest of the scheduled event times (see
+        the module docstring for the timeline), dispatches all updated HELICS
+        inputs through ``topic_map``, and then runs every event whose time has
+        been reached.
+
+    Writes metrics files (``*_metrics`` JSON or HDF5) and ``timing.csv``
+    (per-section CPU and wall-clock time) upon completion.
 
     Args:
         metrics_root (str): base name of the case for input/output
-        with_market (bool): flag that determines if we run with markets
+        with_market (bool): flag that determines if we run with markets. When
+            False (base case) DER agents do not bid or optimize, devices follow
+            their base schedules, and the bids sent to the wholesale market are
+            fully price-unresponsive.
     """
     def publish(name, val):
+        """Publish ``val`` on the HELICS publication ``name``, using the
+        publish call that matches its Python type. Publication handles are cached."""
         try:
             pub = cache_pub[name]
         except Exception:
@@ -59,6 +147,15 @@ def inner_substation_loop(metrics_root, with_market):
             log.warning('Publish ' + name + ', type ' + str(type(val)) + ' not found!')
 
     def worker(arg):
+        """Solve one agent's DA optimization; run in a joblib worker process.
+
+        Args:
+            arg: participating DER agent (HVAC, water heater, battery or EV)
+
+        Returns:
+            the result of ``arg.DA_optimal_quantities()`` (optimal quantities plus
+            solver status), which is copied back into the agent by the caller
+        """
         timing(arg.__class__.__name__, True)
         worker_results = arg.DA_optimal_quantities()
         timing(arg.__class__.__name__, False)
@@ -66,6 +163,9 @@ def inner_substation_loop(metrics_root, with_market):
         # return arg.DA_optimal_quantities()
 
     def timing(agent_name, start_stop):
+        """Start (``start_stop=True``) or stop (``False``) the CPU and wall-clock
+        timers for the section ``agent_name`` (an entry of ``proc`` or an agent
+        class name). Totals are written to ``timing.csv``."""
         if profile:
             if start_stop:
                 proc_time0[agent_name] = time.perf_counter()
@@ -74,6 +174,7 @@ def inner_substation_loop(metrics_root, with_market):
                 proc_time[agent_name] += time.perf_counter() - proc_time0[agent_name]
                 wall_time[agent_name] += time.time() - wall_time0[agent_name]
 
+    # profiling sections timed with timing(); the list index is used throughout the loop
     profile = True
     proc_time0 = {}
     wall_time0 = {}
@@ -167,7 +268,14 @@ def inner_substation_loop(metrics_root, with_market):
     retail_period_rt = 300  # default that will be overwritten by the market definition
     retail_unit = 'kW'  # default that will be overwritten by the market definition
 
-    # instantiate the forecasting object and map their message input
+    # -------------------------------------------------------------------------
+    # Instantiate the forecasting object and map their message input
+    # -------------------------------------------------------------------------
+    # topic_map is the dispatch table for every HELICS input: the key is the
+    # topic (subscription target without the federate name) and the value is a
+    # list of setter methods that receive the raw string value. Topics starting
+    # with '#' are weather values broadcast to many agents.
+
     forecast_obj = Forecasting(port, config['markets']['Q_bid_forecast_correction'])  # make object
     # first, set the simulation year
     forecast_obj.set_sch_year(current_time.year)
@@ -193,6 +301,12 @@ def inner_substation_loop(metrics_root, with_market):
     topic_map['#solar_direct#forecast'] = [forecast_obj.set_solar_direct_forecast]
     topic_map['#temperature#forecast'] = [forecast_obj.set_temperature_forecast]
 
+    # -------------------------------------------------------------------------
+    # Controller object creation and HELICS endpoint mapping
+    # -------------------------------------------------------------------------
+    # The 'markets' section of the agent dictionary holds one DSO_<n> entry and
+    # one Retail_<n> entry for this substation.
+
     market_keys = list(config['markets'].keys())
     for key in market_keys:
         if 'DSO' in key:
@@ -209,12 +323,16 @@ def inner_substation_loop(metrics_root, with_market):
             # might need to play around with the curve a,b,c here but for now let's run with the defaults
             dso_market_obj.update_wholesale_node_curve()
 
+            # With GridLAB-D feeders, bids from the modeled homes are scaled up to the full DSO
+            # customer count. Without feeders (number_of_gld_homes ~ 0) the DSO load comes from a
+            # reference (base case) load profile instead and no scaling is applied.
             if dso_market_obj.number_of_gld_homes > 0.1:  # this is the number when you don't have any feeders
                 use_ref = False
                 scale = (dso_market_obj.num_of_customers * dso_market_obj.customer_count_mix_residential / dso_market_obj.number_of_gld_homes)
             log.info('Use reference load -> ' + str(use_ref))
 
-            # map topics
+            # map topics: substation load from GridLAB-D, industrial and reference load players,
+            # and the wholesale market (LMPs and cleared quantities) for this bus
             topic_map['gld_load'] = [dso_market_obj.set_total_load]
             topic_map['ind_load_' + str(dso_bus)] = [dso_market_obj.set_ind_load]
             topic_map['ind_ld_hist_' + str(dso_bus)] = [dso_market_obj.set_ind_load_da]
@@ -230,6 +348,7 @@ def inner_substation_loop(metrics_root, with_market):
         if 'Retail' in key:
             retail_config = config['markets'][key]
             retail_name = key
+            # in the base case (no market) the bids to the wholesale market are sent as fully unresponsive
             retail_config['basecase'] = not with_market
             retail_config['load_flexibility'] = priceSensLoad
             retail_market_obj = RetailMarket(retail_config, retail_name)
@@ -241,7 +360,10 @@ def inner_substation_loop(metrics_root, with_market):
             retail_full_metrics = config['markets'][key]['metrics_full_detail']  # True for full
             log.info('instantiated Retail market agent')
 
-    # instantiate the HVAC controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+    # Instantiate the HVAC controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+
     hvac_agent_objs = {}
     hvac_keys = list(config['hvacs'].keys())
     for key in hvac_keys:
@@ -287,7 +409,10 @@ def inner_substation_loop(metrics_root, with_market):
         topic_map[key + '/power_state'] = [hvac_agent_objs[key].set_hvac_state]
     log.info('instantiated %s HVAC control agents' % (len(hvac_keys)))
 
-    # instantiate the water heater controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+    # Instantiate the water heater controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+
     water_heater_agent_objs = {}
     water_heater_keys = []
     house_keys = list(config_glm['houses'].keys())  # each house will have a water heater
@@ -311,7 +436,10 @@ def inner_substation_loop(metrics_root, with_market):
                 log.info(f'Error {e}, wh_name in key={key}')
     log.info('instantiated %s water heater control agents' % (len(water_heater_keys)))
 
+    # -------------------------------------------------------------------------
     # instantiate the Battery controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+    
     battery_agent_objs = {}
     battery_keys = list(config['batteries'].keys())
     for key in battery_keys:
@@ -322,7 +450,10 @@ def inner_substation_loop(metrics_root, with_market):
         topic_map[key + '/state_of_charge'] = [battery_agent_objs[key].set_SOC]
     log.info('instantiated %s battery control agents' % (len(battery_keys)))
 
+    # -------------------------------------------------------------------------
     # instantiate the ev controller objects and map their message inputs
+    # -------------------------------------------------------------------------
+    
     ev_agent_objs = {}
     ev_keys = list(config['ev'].keys())
     for key in ev_keys:
@@ -332,8 +463,11 @@ def inner_substation_loop(metrics_root, with_market):
         # map topics
         topic_map[key + '/battery_SOC'] = [ev_agent_objs[key].set_SOC]
     log.info('instantiated %s electric vehicle control agents' % (len(ev_keys)))
-
+    
+    # -------------------------------------------------------------------------
     # instantiate the pv objects and map their message inputs
+    # -------------------------------------------------------------------------
+
     pv_agent_objs = {}
     pv_keys = list(config['pv'].keys())
     for key in pv_keys:
@@ -344,6 +478,8 @@ def inner_substation_loop(metrics_root, with_market):
     log.info('instantiated %s solar control agents' % (len(pv_keys)))
     # read and store yearly pv forecast tape
 
+    # Site (billing meter) bookkeeping: the DA loop accumulates per-meter forecast and
+    # cleared quantities for the retail_site metrics, indexed by position in site_da_meter
     site_dictionary = config['site_agent']
     site_da_meter = []
     site_da_status = []
@@ -355,7 +491,13 @@ def inner_substation_loop(metrics_root, with_market):
             site_da_status.append(0)
     log.info('instantiated site meter name and participating status')
 
-    # adding the metrics collector object
+    # -------------------------------------------------------------------------
+    # Adding the metrics collector object
+    # -------------------------------------------------------------------------
+    # Each MetricsStore is one output file; the suffix is its recording period in
+    # seconds (300 = RT, 3600 = DA, 86400 = daily). The name/unit pairs define the
+    # order of the values passed to append_data() later in the loop.
+
     write_metrics = (config['MetricsInterval'] > 0)
     if write_metrics:
         write_h5 = (config['MetricsType'] == 'h5')
@@ -621,10 +763,14 @@ def inner_substation_loop(metrics_root, with_market):
     # flag to determine if billing is to be set
     billing_set_defaults = True
 
-    # interval for metrics recording
+    # -------------------------------------------------------------------------
+    # Setup interval for metrics recording
     # HACK: gld will be typically be on an (even) hour,
     # so we will offset our frequency by 30 minutes (should be on the .5 hour)
-    metrics_record_interval = 7200  # will actually be x2 after first round
+    # Metrics are flushed every metrics_record_interval seconds, starting at
+    # metrics_record_interval + 1800 (i.e. 02:30, 04:30, ...)
+    # -------------------------------------------------------------------------
+    metrics_record_interval = 7200
     tnext_write_metrics_cnt = 1
     tnext_write_metrics = metrics_record_interval + 1800
     # interval for obtaining historical load data (ercot load for the basecase)
@@ -634,7 +780,14 @@ def inner_substation_loop(metrics_root, with_market):
     # retail_period_da = 3600
     # retail_period_rt = 300
 
-    # specific timing tasks to do
+    # -------------------------------------------------------------------------
+    # Event schedule: time (s) of the next occurrence of each task. Each task
+    # runs when time_granted reaches its tnext_* and then advances it by its
+    # period. Bids are formed 30-60 s before the period boundary so that the
+    # DSO and retail clearing can happen exactly on the boundary. RT tasks start
+    # one DA period in, after the first DA clearing; wholesale RT tasks start at
+    # the end of day 1, once the wholesale DA market has run.
+    # -------------------------------------------------------------------------
     tnext_historic_load_da = 1
     tnext_water_heater_update = 75
     tnext_retail_bid_rt = retail_period_rt - 30 + retail_period_da * 1
@@ -652,14 +805,15 @@ def inner_substation_loop(metrics_root, with_market):
     tnext_retail_adjust_rt = retail_period_rt + retail_period_da * 1
     tnext_write_metrics = metrics_record_interval + 1800
 
+    # State carried between loop iterations (quantities in kW unless noted)
     time_granted = 0   # is midnite always
     time_last = 0
-    load_base = 0
+    load_base = 0  # uncontrollable load bid for the current RT interval
     load_base_unadjusted = 0.0
     delta_load_forecast_error = 0.0
-    load_base_hourly = 0.0
-    load_diff = 0
-    retail_cleared_quantity_diff_observed = 0.0
+    load_base_hourly = 0.0  # uncontrollable load forecast for each hour of the DA window
+    load_diff = 0  # per-RT-interval increment used to interpolate load_base between hours
+    retail_cleared_quantity_diff_observed = 0.0  # retail RT cleared quantity minus measured load
     retail_cleared_quantity_diff_observed_last = 0.0
     retail_cleared_quantity_diff_applied = 0.0
     retail_cleared_quantity_RT = 0.0
@@ -667,14 +821,19 @@ def inner_substation_loop(metrics_root, with_market):
     retail_cleared_quantity_DA = None
     load_base_from_retail = 0.0
     load_base_for_wholesale = 0.0
-    gld_load = []
+    gld_load = []  # recent measured GridLAB-D substation loads (rolling window)
     gld_load_rolling_mean = 0.0
     gld_load_scaled_mean = 0.0
     retail_day_ahead_diff_observed = 0.0
-    ames_lmp = False
+    ames_lmp = False  # becomes True once a wholesale RT LMP has been received
     timing(proc[0], False)
     forecast_load = []
+    # order matches agent_success/agent_errors/agent_count in the DA bid loop
     agent_class = ["HVACDSOT", "EVDSOT", "BatteryDSOT", "WaterHeaterDSOT"]
+
+    # -------------------------------------------------------------------------
+    # HELICS execution mode
+    # -------------------------------------------------------------------------
 
     cache_pub = {}
     cache_sub = {}
@@ -688,6 +847,22 @@ def inner_substation_loop(metrics_root, with_market):
     log.info('Publications count: ' + str(pubCount))
     log.info('Starting HELICS dso federate')
     helics.helicsFederateEnterExecutingMode(hFed)
+
+    # -------------------------------------------------------------------------
+    # Main simulation loop
+    #   Each iteration requests the earliest pending tnext_* time from HELICS,
+    #   then runs, in this order, every section whose time has been reached:
+    #    A) Time advance, HVAC schedule/basepoint updates, inbound HELICS updates
+    #    B) Historical load update (daily) and water heater wake-up
+    #    C) Retail bidding: DER agents -> retail buyer curves (RT and DA)
+    #    D) DSO bidding: scale retail curves to full DSO -> DSO demand curves
+    #    E) Wholesale bidding: publish DSO bids to the wholesale market (RT, DA)
+    #    F) Wholesale clearing: read LMPs / cleared quantities (RT, DA)
+    #    G) DSO clearing: trial clearing -> substation supply curves to retail
+    #    H) Retail clearing: clear retail markets, inform DER agents of prices
+    #    I) Agent adjust: publish prices and setpoints to GridLAB-D
+    #    J) Write metrics
+    # -------------------------------------------------------------------------
 
     timing(proc[1], True)
     while time_granted < simulation_duration:
@@ -743,6 +918,7 @@ def inner_substation_loop(metrics_root, with_market):
             obj.set_time(minute_of_hour, hour_of_day)
 
         # portion that gets current events from HELICS.
+        # Every updated input is routed through topic_map to the setter method(s) registered for it.
         for t in range(subCount):
             try:
                 sub = cache_sub[t]
@@ -750,6 +926,7 @@ def inner_substation_loop(metrics_root, with_market):
                 cache_sub[t] = helics.helicsFederateGetInputByIndex(hFed, t)
                 sub = cache_sub[t]
             key = helics.helicsInputGetTarget(sub)
+            # strip the source federate name: 'gld_1/house_1/air_temperature' -> 'house_1/air_temperature'
             topic = "/".join(key.split('/')[1:])
             if helics.helicsInputIsUpdated(sub):
                 value = helics.helicsInputGetString(sub)
@@ -766,6 +943,7 @@ def inner_substation_loop(metrics_root, with_market):
                     log.warning(f'Unknown topic received from HELICS ({topic:s}), dropping it')
 
         # load_player sent this in MW, whereas the substation does everything in kW
+        # (reference-load mode only: the DA reference load becomes the base forecast)
         if use_ref:
             try:
                 # log.info('Used ref load')
@@ -778,9 +956,10 @@ def inner_substation_loop(metrics_root, with_market):
         # if we are running with markets perform certain control actions
 
         # ----------------------------------------------------------------------------------------------------
-        # ------------------------------------ Historical Load Update -------------------------------------------
+        # ------------------------------------ Historical Load Update ----------------------------------------
         # ----------------------------------------------------------------------------------------------------
         if time_granted >= tnext_historic_load_da:
+            # in reference-load mode the DSO/retail capacity follows the peak of the reference forecast
             if use_ref:
                 forecast_load = forecast_obj.base_run_load
                 dso_market_obj.DSO_Q_max = max(forecast_load)
@@ -802,6 +981,8 @@ def inner_substation_loop(metrics_root, with_market):
         # ------------------------------------ Retail bidding ------------------------------------------------
         # ----------------------------------------------------------------------------------------------------
         if time_granted >= tnext_retail_bid_rt:
+            # RT bids for the next 5-min interval are collected 30 s before it starts.
+            # Bids are at GridLAB-D scale here; the DSO bidding step scales them to the full DSO.
             log.info("-- retail real-time bidding --")
             # clean the real-time bids
             retail_market_obj.clean_bids_RT()
@@ -812,12 +993,15 @@ def inner_substation_loop(metrics_root, with_market):
                 gld_load.append(dso_market_obj.total_load)
             else:
                 gld_load.append(0.0)
+            # keep a rolling window of the most recent measurements
             if len(gld_load) == 12:
                 gld_load.pop(-12)
             gld_load_rolling_mean = np.array(gld_load).mean()
 
             if with_market:
+                # ------------
                 # HVAC bidding
+                # ------------
                 timing(proc[3], True)
                 for key, obj in hvac_agent_objs.items():
                     if obj.participating:
@@ -829,7 +1013,9 @@ def inner_substation_loop(metrics_root, with_market):
                         retail_market_obj.curve_aggregator_RT('Buyer', bid, obj.name)
                 timing(proc[3], False)
 
+                # --------------------
                 # Water heater bidding
+                # --------------------
                 timing(proc[4], True)
                 for key, obj in water_heater_agent_objs.items():
                     if obj.participating:
@@ -839,7 +1025,9 @@ def inner_substation_loop(metrics_root, with_market):
                         retail_market_obj.curve_aggregator_RT('Buyer', bid, obj.name)
                 timing(proc[4], False)
 
+                # ---------------
                 # Battery bidding
+                # ---------------
                 timing(proc[2], True)
                 for key, obj in battery_agent_objs.items():
                     if obj.participating:
@@ -849,7 +1037,9 @@ def inner_substation_loop(metrics_root, with_market):
                         retail_market_obj.curve_aggregator_RT('Buyer', bid, obj.name)
                 timing(proc[2], False)
 
+                # ----------
                 # EV bidding
+                # ----------
                 timing(proc[5], True)
                 for key, obj in ev_agent_objs.items():
                     if obj.participating:
@@ -872,6 +1062,7 @@ def inner_substation_loop(metrics_root, with_market):
             #             dso_market_obj.num_of_customers * dso_market_obj.customer_count_mix_residential / dso_market_obj.number_of_gld_homes)
 
             # interpolate real time load_base to fix stair step effect from the hourly player
+            # (load_diff is 1/12 of the hour-to-hour change in the DA uncontrollable load forecast)
             load_base += load_diff
             # log.info("Real-time bid base after diff --> " + str(load_base / 1.0e3) + "MW")
 
@@ -900,6 +1091,8 @@ def inner_substation_loop(metrics_root, with_market):
             #          str(min(retail_market_obj.curve_buyer_RT.quantities)) + " , " +
             #          str(max(retail_market_obj.curve_buyer_RT.quantities)))
 
+            # the uncontrollable (non-participating) load is bid as a vertical curve:
+            # fixed quantity load_base at every price
             retail_market_obj.curve_aggregator_RT('Buyer',
                                                   [[load_base, retail_market_obj.U_price_cap_CA],
                                                    [load_base, retail_market_obj.L_price_cap_CA]],
@@ -910,7 +1103,14 @@ def inner_substation_loop(metrics_root, with_market):
 
             tnext_retail_bid_rt += retail_period_rt
 
+        # ----------------------------------------------------------------------------------------------------
+        # ------------------------------------ Day-Ahead bidding ---------------------------------------------
+        # ----------------------------------------------------------------------------------------------------
+
         if time_granted >= tnext_retail_bid_da:
+            # DA bids for the next windowLength (48) hours are collected 60 s before the hour.
+            # Participating agents are queued in P_age_DA and optimized in parallel below;
+            # non-participating devices contribute a forecast of their uncontrolled load instead.
             timing(proc[15], True)
             # resetting Qmax from the previous iterations
             dso_market_obj.DSO_Q_max = retail_market_obj.Q_max
@@ -935,7 +1135,9 @@ def inner_substation_loop(metrics_root, with_market):
             site_da_pv_uncntrl = np.zeros((len(site_da_meter), 48), dtype=float)
             timing(proc[15], False)
 
+            # ---------------
             # Battery bidding
+            # ---------------
             timing(proc[6], True)
             for key, obj in battery_agent_objs.items():
                 if obj.participating and with_market:
@@ -945,7 +1147,9 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug('uncontrolled battery ***')
             log.debug('no uncntrl load for battery')
 
+            # ------------
             # HVAC bidding
+            # ------------
             timing(proc[7], True)
             for key, obj in hvac_agent_objs.items():
                 site_id = site_da_meter.index(config_glm['houses'][key]['billingmeter_id'])
@@ -988,7 +1192,9 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug('uncontrolled hvac ***')
             log.debug(uncntrl_hvac)
 
+            # --------------------
             # Water heater bidding
+            # --------------------
             timing(proc[8], True)
             uncntrl_wh = []  # list to store uncontrolled wh load
             for key, obj in water_heater_agent_objs.items():
@@ -1013,7 +1219,9 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug('uncontrolled wh ***')
             log.debug(uncntrl_wh)
 
+            # --------------------------
             # Electrical Vehicle bidding
+            # --------------------------
             timing(proc[9], True)
             uncntrl_ev = []  # list to store uncontrolled ev load
             for key, obj in ev_agent_objs.items():
@@ -1030,7 +1238,9 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug('uncontrolled ev ***')
             log.debug(uncntrl_ev)
 
+            # -------------------------
             # PV generation forecasting
+            # -------------------------
             timing(proc[10], True)
             uncntrl_pv = []  # list to store uncontrolled pv generation
             if len(pv_agent_objs) > 0:
@@ -1046,7 +1256,11 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug(uncntrl_pv)
 
             timing(proc[15], True)
+            # ----------------------------
             # Sum all uncontrollable loads
+            # ----------------------------
+            # 48-hour forecast of all non-participating load (ZIP + uncontrolled HVAC/WH/EV) minus PV,
+            # both in total (sum_uncntrl) and per billing meter (site_da_total_quantities_uncntrl)
             sum_uncntrl = np.array(zip_loads).sum(axis=0) + \
                                  np.array(uncntrl_wh).sum(axis=0) + \
                                  np.array(uncntrl_hvac).sum(axis=0) + \
@@ -1063,9 +1277,11 @@ def inner_substation_loop(metrics_root, with_market):
             log.debug('uncontrolled total site load ***')
             log.debug(site_da_total_quantities_uncntrl)
 
+            # ------------------------------------------------------------------
             # formulating bid DA with multiprocessing library
             # created pyomo models in serial, but solves in parallel
-            # (sending only the pyomo model, rather than whole batter object to the processes)
+            # (sending only the pyomo model, rather than whole battery object to the processes)
+            # ------------------------------------------------------------------
             if len(P_age_DA) > 0:
                 log.info(f'About to solve {len(P_age_DA)} parallel opts (over available processes)')
                 results = parallel(delayed(worker)(p) for p in P_age_DA)
@@ -1079,6 +1295,8 @@ def inner_substation_loop(metrics_root, with_market):
             agent_count = [0 for _ in range(4)]
 
             # add participating agents to day-ahead bid to the retail market
+            # results[i] is the optimization output for P_age_DA[i]; HVAC results also carry the
+            # optimized room temperature, so the solver status is at a different index
             for i, (res, p_age) in enumerate(zip(results, P_age_DA)):  # range(len(P_age_DA)):
                 agent = agent_class.index(p_age.__class__.__name__)
                 timing(agent_class[agent], True)
@@ -1145,11 +1363,14 @@ def inner_substation_loop(metrics_root, with_market):
             # log.info("Max Hour 0 scaled flexible load " + str(max(retail_market_obj.curve_buyer_DA[0].quantities)))
 
             # add the uncontrollable load
+            # (one vertical bid per hour of the DA window at the forecast uncontrollable quantity)
             uncontrollable_load_bid_da = [[[0], [0]]] * retail_market_obj.windowLength
             # uncontrollable_load_bid_ind_da = [[[0], [0]]] * retail_market_obj.windowLength
 
             if use_ref:
                 # here you got things from basecase so roll it please and add error
+                # (reference-load mode: shift the forecast by one hour and apply one random
+                # error, normally distributed with 5% standard deviation, to all hours)
                 forecast_load = np.roll(forecast_load, -1)
                 forecast_load_error = forecast_load + 0.05 * forecast_load * np.random.normal()  # adding error
                 forecast_load_ind = [0] * dso_market_obj.windowLength
@@ -1167,6 +1388,8 @@ def inner_substation_loop(metrics_root, with_market):
                 # forecast_load = forecast_obj.get_substation_unresponsive_load_forecast(800)
                 # forecast_load_error = forecast_load_uncontrollable + forecast_load_ind # no error
                 forecast_load_error = forecast_load_uncontrollable  # no error
+            # Set up the RT uncontrollable-load bid for the coming hour: start at the hour-0 forecast
+            # and step 1/12 of the way to the hour-1 forecast at each 5-min RT bid
             load_diff = (forecast_load_error[1] - forecast_load_error[0]) / 12
             load_base_hourly = forecast_load_error
             load_base = forecast_load_error[0]
@@ -1225,6 +1448,9 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ DSO bidding ---------------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Scale the retail buyer curves from GridLAB-D homes up to the full DSO and add the
+        # industrial load, then aggregate them into the DSO demand curves. Note the retail
+        # curves are modified in place, so the retail market later clears at full-DSO scale.
         if time_granted >= tnext_dso_bid_rt:
             log.info("-- dso real-time bidding --")
             dso_market_obj.clean_bids_RT()
@@ -1243,11 +1469,16 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ Wholesale bidding ---------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Convert the full-DSO retail buyer curves into the wholesale bid format (an unresponsive
+        # quantity plus a quadratic responsive portion, in MW and $/MWh) and publish them to the
+        # wholesale market federate.
         if time_granted >= tnext_wholesale_bid_rt:
             gld_load_scaled_mean = gld_load_rolling_mean * scale
             log.info('AMES-RT-Bid-current real-time cleared bid -> ' + str(retail_cleared_quantity_RT / 1.0e3) + ' MW')
             log.info('AMES-RT-Bid-current real-time gld mean load scaled -> ' + str(gld_load_scaled_mean / 1.0e3) + ' MW')
 
+            # Correct the RT bid for the observed error between the last retail cleared quantity
+            # and the measured (scaled) GridLAB-D load plus industrial load
             if not use_ref:
                 log.info('AMES-RT-Bid-current current real-time gld mean load scaled + industrial load -> ' +
                          str((gld_load_scaled_mean + forecast_load_ind[0]) / 1.0e3) + ' MW')
@@ -1300,12 +1531,15 @@ def inner_substation_loop(metrics_root, with_market):
             tnext_wholesale_bid_rt += retail_period_rt
 
         if time_granted >= tnext_wholesale_bid_da:
+            # Once a day at 09:59:30, submit the next day's 24 hourly DA bids.
             log.info("-- wholesale AMES day-ahead bidding --")
             log.info('current day-ahead cleared quantities -> ' + str(retail_cleared_quantity_DA) + ' kW')
             retail_market_obj.curve_aggregator_AMES_DA(retail_market_obj.curve_buyer_DA, dso_market_obj.DSO_Q_max, retail_cleared_quantity_DA, forecast_obj.retail_price_forecast)  # makes AMES_DA
             da_bid = {'unresp_mw': [], 'resp_max_mw': [], 'resp_c2': [], 'resp_c1': [], 'resp_c0': [], 'resp_deg': []}
+            # The DA buyer curves were rebuilt at 09:59:00 for a window starting at 10:00,
+            # so window index 14 is midnight; send indices 14..37 (next day 00:00-23:00).
             offset = 14
-            for i in range(24):   # +14 to get to the midnight should be 15    array[0-47] at 9:59:30 0 = 9, 9+15 = 24
+            for i in range(24):   # i = hour of the next day
                 idx = i + offset
                 # if retail_market_obj.AMES_DA[i+15][3] == 0.0:
                 # indication that bid is not created so just sending an incentive bid with sLmax = 0
@@ -1386,6 +1620,9 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ Wholesale clearing --------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Read back the LMPs and cleared quantities published by the wholesale market (via the
+        # DSOMarket set_* callbacks). If no RT result is available, fall back to the DSO's own
+        # trial-cleared price (default_lmp) and the retail cleared quantity.
         if time_granted >= tnext_wholesale_clear_rt:
             log.info("-- wholesale AMES real-time clearing --")
 
@@ -1491,9 +1728,13 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ DSO clearing --------------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Estimate the wholesale price for the DSO demand and hand the resulting substation
+        # supply curve to the retail market, which clears against it in the next section.
         if time_granted >= tnext_dso_clear_rt:
             log.info("-- dso real-time clearing --")
             # set the real-time clearing price (trial clearing using the supply curve)
+            # once wholesale RT results exist, price the wholesale-cleared quantity on the DSO
+            # supply curve instead of running the trial clearing
             if ames_lmp:
                 dso_market_obj.set_Pwclear_RT(hour_of_day, day_of_week, lmp=True)
                 log.info("current DSO price received from PSST -> " + str(lmp_rt / 1.0e3) + '$/kWh')
@@ -1567,6 +1808,8 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ Retail clearing -----------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Clear the retail markets against the DSO supply curves, convert the cleared quantity
+        # back to GridLAB-D scale, and pass the cleared prices to the participating DER agents.
         if time_granted >= tnext_retail_clear_rt:
             log.info("-- retail real-time clearing --")
             # clear the retail real-time market
@@ -1644,7 +1887,7 @@ def inner_substation_loop(metrics_root, with_market):
 
         if time_granted >= tnext_retail_clear_da:
             log.info("-- retail day-ahead clearing --")
-            # clear the retail real-time market
+            # clear the retail day-ahead market
             retail_market_obj.clear_market_DA(dso_market_obj.transformer_degradation, retail_market_obj.Q_max)
             retail_cleared_quantity_DA = retail_market_obj.cleared_quantity_DA
             # print("DA cleared price", retail_market_obj.cleared_price_DA)
@@ -1665,9 +1908,12 @@ def inner_substation_loop(metrics_root, with_market):
                 retail_market_obj.cleared_price_DA).mean()) ** 2) / 48)
             log.info('current window RMSD --> ' + str(window_rmsd))
 
+            # the cleared DA prices become the price forecast used by the agents' next DA optimization
+            # and the price range of the retail curve aggregator
             forecast_obj.set_retail_price_forecast(retail_market_obj.cleared_price_DA)
             log.info("price_forecast: " + str(forecast_obj.retail_price_forecast))
             retail_market_obj.update_price_CA(forecast_obj.retail_price_forecast)
+            # per-billing-meter DA cleared quantities for the retail_site metrics
             site_da_wh_cleared_quantities = np.zeros([len(site_da_meter), 48], dtype=float)
             site_da_hvac_cleared_quantities = np.zeros([len(site_da_meter), 48], dtype=float)
             site_da_batt_cleared_quantities = np.zeros([len(site_da_meter), 48], dtype=float)
@@ -1825,6 +2071,8 @@ def inner_substation_loop(metrics_root, with_market):
         # ----------------------------------------------------------------------------------------------------
         # ------------------------------------ Agent adjust --------------------------------------------------
         # ----------------------------------------------------------------------------------------------------
+        # Publish the RT cleared price and, for agents whose RT bid was accepted, the new device
+        # setpoints (thermostat, tank temperatures, inverter/charger power) to GridLAB-D.
         if time_granted >= tnext_retail_adjust_rt:
             if with_market:
                 log.info("-- real-time adjusting --")
@@ -2002,6 +2250,11 @@ def dso_loop(metrics_root, with_market):
 
     When *inner_substation_loop* finishes, timing and memory metrics will be printed
     for non-Windows platforms.
+
+    Args:
+        metrics_root (str): base name of the case for input/output
+        with_market (int or bool): 0 to run the base case without markets,
+            any other value to run with markets
     """
     market = True
     if with_market == 0:

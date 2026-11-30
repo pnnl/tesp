@@ -3,12 +3,62 @@
 # file: dso_market.py
 """DSO market agent implementation.
 
-This module defines :class:`DSOMarket`, which performs DSO-side market functions:
-- aggregate substation demand bids (RT and DA),
-- execute trial wholesale-node clearing,
-- convert between wholesale and retail prices,
-- construct substation supply curves, including optional transformer degradation cost.
+This module defines :class:`DSOMarket`, the middle layer of the three-level
+DSO+T market hierarchy::
 
+    wholesale (TSO / AMES)  <-->  DSOMarket  <-->  RetailMarket  <-->  DER agents
+
+The DSO market performs the following functions for both the day-ahead (DA,
+hourly, ``windowLength``-hour horizon) and real-time (RT, 5-minute) markets:
+
+- aggregate the substation-level demand curves produced by the retail market
+  into a DSO-level demand curve, converting retail prices into wholesale prices,
+- perform a *trial* wholesale clearing of that demand curve against a quadratic
+  wholesale-node supply curve (an internal LMP forecaster, ``P = a*Q^2 + b*Q + c``)
+  to estimate the wholesale price before (or in the absence of) the actual
+  wholesale market result,
+- convert the trial wholesale price back into a retail price and build the
+  substation supply curve that the retail market clears against, optionally
+  adding a transformer-degradation (total owning cost) adder.
+
+Price spaces:
+    Retail and wholesale prices are related by a linear tariff::
+
+        retail = wholesale * dso_retail_scaling + distribution_charge_rate
+
+    See :meth:`DSOMarket.retail_rate` and :meth:`DSOMarket.retail_rate_inverse`.
+    Demand curves arriving from the retail market are in retail price space and
+    are converted to wholesale price space before trial clearing. Supply curves
+    handed back to the retail market are in retail price space.
+
+Units:
+    Quantities are in kW and prices are in $/kWh unless noted otherwise. Values
+    exchanged with the wholesale market over HELICS are in MW and $/MWh.
+
+The function call order for this agent (as driven by
+:func:`tesp_support.dsot.substation.inner_substation_loop`) is::
+
+    DSOMarket(dso_dict, key)
+    update_wholesale_node_curve()
+
+    Repeats every day:
+        update_wholesale_node_curve()          # after DSO_Q_max is refreshed
+
+    Repeats every hour (DA):
+        clean_bids_DA()
+        curve_aggregator_DSO_DA(retail.curve_buyer_DA, Q_max)
+        set_Pwclear_DA(hour_of_day, day_of_week)
+        retail.curve_seller_DA = substation_supply_curve_DA(retail)
+
+        Repeats every 5 min (RT):
+            clean_bids_RT()
+            curve_aggregator_DSO_RT(retail.curve_buyer_RT, Q_max)
+            set_Pwclear_RT(hour_of_day, day_of_week, lmp)
+            retail.curve_seller_RT = substation_supply_curve_RT(retail)
+
+The ``set_*`` methods (``set_total_load``, ``set_lmp_rt``, ``set_cleared_q_da``,
+...) are HELICS subscription callbacks that the substation loop registers in its
+topic map; they may be called at any time step.
 """
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -37,30 +87,64 @@ class DSOMarket:
     Args:
         dso_dict (dict): DSO configuration (limits, coefficients, scaling, and runtime options).
         key (str): DSO market agent identifier.
-        
+
     Attributes:
         name (str): name of the DSO agent
+        dso_bus (int): transmission bus number the DSO is attached to (used in HELICS topic names)
+        rate (str): retail rate structure; when ``'TOU'`` the trial clearing uses the
+            time-of-use price from the schedule server instead of the quadratic supply curve
         price_cap (float): the maximum price that is allowed in the market, in $/kWh
         num_samples (int): the number of sampling points, describes how precisely the curve is sampled
         windowLength (int): length of the planning horizon for the DA market, in hours
-        DSO_Q_max (float): maximum limit of the DSO load capacity, in kWh
+        DSO_Q_max (float): maximum limit of the DSO load capacity, in kW. Defines the
+            quantity range of the wholesale node supply curves; it is refreshed daily by the
+            substation loop and grows automatically if a demand curve exceeds it.
         transformer_degradation (bool): flag variable, equals to 1 when transformer degradation effect is taken into account
-        curve_a (array): array of second order coefficients for the wholesale node curve, indexed by day_of_sim and hour_of_day
-        curve_b (array): array of first order coefficients of the wholesale node curve, indexed by day_of_sim and hour_of_day
-        curve_c (array): array of intercepts of the wholesale node curve, indexed by day_of_sim and hour_of_day
+        distribution_charge_rate (float): fixed distribution adder in the retail tariff, in $/kWh
+        scale (float): multiplicative scaling between wholesale and retail energy price
+            (``dso_retail_scaling``)
+        curve_a (array): 7x24 array of second order coefficients for the wholesale node curve,
+            indexed by [day_of_week][hour_of_day]
+        curve_b (array): 7x24 array of first order coefficients of the wholesale node curve,
+            indexed by [day_of_week][hour_of_day]
+        curve_c (array): 7x24 array of intercepts of the wholesale node curve,
+            indexed by [day_of_week][hour_of_day]
+        curve_ws_node (dict): dictionary of sampled wholesale node supply curves,
+            indexed by [day_of_week][hour_of_day]
         Pwclear_RT (float): cleared wholesale price by real-time wholesale node trial clearing, in $/kWh
         Pwclear_DA (list): list of cleared wholesale price by day-ahead wholesale node trial clearing, in $/kWh, indexed by hour
-        trial_cleared_quantity_RT (float): trial cleared quantity by real-time wholesale node trial clearing, in kWh
-        trial_cleared_quantity_DA (list): trial cleared quantity by day-ahead wholesale node trial clearing, in kWh
+        trial_cleared_quantity_RT (float): trial cleared quantity by real-time wholesale node trial clearing, in kW
+        trial_cleared_quantity_DA (list): trial cleared quantity by day-ahead wholesale node trial clearing, in kW
         curve_DSO_RT (Curve): aggregated demand curve at DSO level from real-time retail market
-        curve_DSO_DA (dict): dictionary of aggregated demand curves at DSO level from day-ahead retail market, indexed by hour
-        curve_ws_node (dict): dictionary of wholesale node curves, indexed by day_of_sim and hour_of_day
+            (wholesale price space)
+        curve_DSO_DA (dict): dictionary of aggregated demand curves at DSO level from day-ahead retail market,
+            indexed by hour of the DA window (wholesale price space)
         trial_clear_type_RT (int): trial cleared type of real-time wholesale node trial clearing
         trial_clear_type_DA (list): trial cleared type of day-ahead wholesale node trial clearing, indexed by hour
+        default_lmp (float): last RT trial-cleared price, used by the substation loop as the
+            fallback LMP when no wholesale (AMES) result is available, in $/kWh
+        lmp_rt (list): latest RT LMP received from the wholesale market, in $/MWh
+        lmp_da (list): latest DA LMPs received from the wholesale market, in $/MWh
+        cleared_q_rt (float): latest RT quantity cleared by the wholesale market, in MW
+        cleared_q_da (list): latest DA quantities cleared by the wholesale market, in MW
+        active_power_rt (float): RT active power attributed to the DSO after wholesale
+            clearing, in kW. Set by the substation loop, not by this class.
+        total_load (float): latest measured substation load from GridLAB-D (or reference load), in kW
+        ind_load (float): latest industrial load, in kW
+        ind_load_da (np.ndarray): DA industrial load forecast, in kW
+        ref_load_da (list): DA reference (base case) load forecast, in MW
+        Feqa_T (list): transformer equivalent aging factor per hour for each sampled loading
+            point, populated by :meth:`generate_TOC`
+        dollarsPerKW (list): transformer owning-cost adder for each supply curve sample, in $/kWh,
+            populated by :meth:`supply_curve`
         hour_of_day (int): current hour of the day
         day_of_week (int): current day of the week
-        customer_count_mix_residential: Residential percentage of the total customer count mix
-        number_of_gld_homes: Total number of GLD homes for the DSO
+        num_of_customers (int): total number of customers served by the DSO
+        customer_count_mix_residential (float): Residential percentage of the total customer count mix
+        number_of_gld_homes (int): Total number of GLD homes for the DSO. Together with the
+            two attributes above this sets the factor used to scale GLD-level bids to the full DSO.
+        gproxy: schedule-server proxy used to read TOU prices
+        current_time (datetime): current simulation time, set by the substation loop
     """
 
     def __init__(self, dso_dict, key):
@@ -92,9 +176,13 @@ class DSOMarket:
         if "rate" in dso_dict:
             self.rate = dso_dict["rate"]
         self.DSO_Q_max = dso_dict['DSO_Q_max']
+        # The hard-coded wholesale curve coefficients below were fitted for a ~70 GW (70.0e6 kW)
+        # system; this factor rescales them so the curve spans this DSO's capacity instead.
         Q_max_scale = (70.0e6 / self.DSO_Q_max)
 
-        # if true use quadratic curve dictionary, false use hard code
+        # Wholesale node supply curve P = a*Q^2 + b*Q + c (7 days x 24 hours of coefficients).
+        # If 'quadratic' is true use the coefficients from the configuration dictionary,
+        # otherwise (or if they are missing) fall back to the hard-coded ERCOT 2016 fit.
         quadratic = dso_dict['quadratic']
         if quadratic:
             try:
@@ -106,6 +194,7 @@ class DSOMarket:
 
         if not quadratic:
             # wholesale node curve coefficients obtained from ERCOT 2016 Price and Load data
+            # (rows 0-4 are Monday-Friday, rows 5-6 are Saturday-Sunday, matching datetime.weekday())
             curve_c_weekday = np.full((5, 24), 0.024)
             curve_b_weekday = np.full((5, 24), -4.94365 * 1e-10 * Q_max_scale)
             curve_a_weekday = np.full((5, 24), 1.68315 * 1e-17 * Q_max_scale * Q_max_scale)
@@ -116,19 +205,18 @@ class DSOMarket:
             self.curve_b = np.concatenate((curve_b_weekday, curve_b_weekend), axis=0)
             self.curve_c = np.concatenate((curve_c_weekday, curve_c_weekend), axis=0)
             print('Utilizing hard coded quadratic curves')
+        # Legacy coefficient sets kept for reference (from earlier test systems)
         # old coefficients
         # self.curve_a = np.full((7, 24), 0.00000007)  # 0.0000003 for v1
         # self.curve_b = np.full((7, 24), 0.00002)    # 0.000002 for v1
         # self.curve_c = np.full((7, 24), 0.0)
 
         # ------for agent-slim case (DSO_2: Qmax=3600)----------
-        # --- uncomment line 60-63 and comment 66-68
         # self.curve_a = np.full((7, 24), 0.00000007)  # 0.0000003 for v1
         # self.curve_b = np.full((7, 24), 0.00002)    # 0.000002 for v1
         # self.curve_c = np.full((7, 24), 0.0)
 
         # #-------for revised-slim case (DSO_3: Qmax= 12000)-----------
-        # #--- uncomment line 66-68 and comment line 60-63
         # self.curve_a = np.full((7, 24), 6.9) * 1e-9
         # self.curve_b = np.full((7, 24), 2) * 1e-10
         # self.curve_c = np.full((7, 24), 0.0)
@@ -139,10 +227,12 @@ class DSOMarket:
         self.num_samples = dso_dict['num_samples']
         self.DSO_Q_max = dso_dict['DSO_Q_max']
         self.transformer_degradation = dso_dict['transformer_degradation']
+        # Trial (internal LMP forecaster) clearing results
         self.Pwclear_RT = 0.0
         self.Pwclear_DA = [0.0] * self.windowLength
         self.trial_cleared_quantity_RT = 0.0
         self.trial_cleared_quantity_DA = [0.0] * self.windowLength
+        # Wholesale market (TSO/AMES) results and load inputs, filled by the HELICS set_* callbacks
         self.lmp_rt = None
         self.lmp_da = None
         self.ref_load_da = None
@@ -150,12 +240,14 @@ class DSOMarket:
         self.ind_load_da = None
         self.cleared_q_da = [0.0] * self.windowLength
         self.cleared_q_rt = 0.0
+        # Aggregated DSO demand curves and sampled wholesale node supply curves
         self.curve_DSO_RT = None
         self.curve_DSO_DA = {}
         self.curve_ws_node = {}
         self.trial_clear_type_RT = None
         self.trial_clear_type_DA = [None] * self.windowLength
         self.default_lmp = 0.0
+        # Retail tariff: retail = wholesale * scale + distribution_charge_rate
         self.distribution_charge_rate = dso_dict['distribution_charge_rate']
         self.scale = dso_dict['dso_retail_scaling']
         self.dollarsPerKW = None
@@ -166,6 +258,7 @@ class DSOMarket:
         self.total_load = 0
         self.Feqa_T = [0.0]
 
+        # Customer counts used by the substation loop to scale GLD-level bids up to the full DSO
         self.num_of_customers = dso_dict['number_of_customers']
         self.customer_count_mix_residential = dso_dict['RCI_customer_count_mix']['residential']
         self.number_of_gld_homes = dso_dict['number_of_gld_homes']
@@ -174,13 +267,21 @@ class DSOMarket:
         self.last_bid_c2 = 0.0
         self.last_bid_c1 = 0.0
         self.last_bid_c0 = 0.0
+        # schedule server proxy, used to read TOU prices when rate == 'TOU'
         self.gproxy = DataClient(dso_dict['serverPort']).proxy
         self.current_time = None
 
     def update_wholesale_node_curve(self):
         """Rebuild wholesale-node supply curves from current quadratic coefficients.
 
-        Recomputes curve samples for each day-of-week and hour-of-day.
+        For each day-of-week and hour-of-day, samples ``P = a*Q^2 + b*Q + c`` at
+        ``num_samples`` evenly spaced quantities from 0 to ``DSO_Q_max`` and stores
+        the result in ``curve_ws_node[day][hour]``.
+
+        Must be called again whenever ``DSO_Q_max`` changes so that the supply
+        curves cover the full demand range; :meth:`curve_aggregator_DSO_RT` and
+        :meth:`curve_aggregator_DSO_DA` do this automatically when a demand curve
+        exceeds the current limit.
         """
         # Update the wholesale node curves according to the most updated curve coefficients
         for day in range(7):
@@ -218,11 +319,18 @@ class DSOMarket:
             self.curve_DSO_DA[idx] = Curve(self.price_cap, self.num_samples)
 
     def curve_aggregator_DSO_RT(self, demand_curve_RT, Q_max):
-        """ Function used to aggregate the substation-level RT demand curves 
+        """ Function used to aggregate the substation-level RT demand curves
         into a DSO-level RT demand curve
+
+        The substation curve is first passed through :meth:`curve_preprocess`
+        (capped at ``DSO_Q_max`` and converted to wholesale prices) and then added
+        to ``curve_DSO_RT``. If the incoming curve extends beyond ``Q_max``,
+        ``DSO_Q_max`` is raised to match and the wholesale node supply curves are
+        rebuilt so that trial clearing can still find an intersection.
 
         Args:
             demand_curve_RT (Curve): demand curve to be aggregated for real-time
+                (retail price space, already scaled to the full DSO by the caller)
             Q_max (float): maximum capacity of the substation, in kW
 
         """
@@ -238,8 +346,13 @@ class DSOMarket:
     def curve_aggregator_DSO_DA(self, demand_curve_DA, Q_max):
         """ Function used to aggregate the substation-level DA demand curves into a DSO-level DA demand curve
 
+        Same as :meth:`curve_aggregator_DSO_RT`, applied to each hour of the DA
+        window. ``DSO_Q_max`` is raised (and the supply curves rebuilt) if any hour's
+        demand curve exceeds both ``Q_max`` and the current ``DSO_Q_max``.
+
         Args:
-            demand_curve_DA (dict): a collection of demand curves to be aggregated for day-ahead
+            demand_curve_DA (dict): a collection of demand curves to be aggregated for day-ahead,
+                indexed by hour of the DA window (retail price space, scaled to the full DSO)
             Q_max (float): maximum capacity of the substation, in kW
 
         """
@@ -264,7 +377,7 @@ class DSOMarket:
             Q_max (float): maximum capacity of the substation, in kW
 
         Returns:
-            preprocessed_curve (curve): preprocessed demand curve
+            preprocessed_curve (Curve): preprocessed demand curve, in wholesale price space
 
         """
         preprocessed_curve = Curve(self.price_cap, self.num_samples)
@@ -280,6 +393,8 @@ class DSOMarket:
     def retail_rate(self, Pw):
         """ Function used to convert the wholesale prices into retail prices
 
+        ``Pr = Pw * scale + distribution_charge_rate``
+
         Args:
             Pw (float): wholesale price, in $/kWh
 
@@ -291,6 +406,8 @@ class DSOMarket:
 
     def retail_rate_inverse(self, Pr):
         """ Function used to convert the retail prices into wholesale prices
+
+        ``Pw = (Pr - distribution_charge_rate) / scale`` (inverse of :meth:`retail_rate`)
 
         Args:
             Pr (float): retail price, in $/kWh
@@ -304,10 +421,23 @@ class DSOMarket:
     def set_Pwclear_RT(self, hour_of_day, day_of_week, lmp=False):
         """ Function used to implement the RT trial wholesale node clearing and update the Pwclear_RT value
 
+        Two modes are supported:
+
+        - ``lmp=False`` (no wholesale market result yet): clear ``curve_DSO_RT``
+          against the wholesale node supply curve for the current day/hour with
+          :meth:`trial_wholesale_clearing`. The resulting price is also stored as
+          ``default_lmp`` so the substation loop can use it as a fallback LMP.
+        - ``lmp=True`` (a wholesale RT result was received): take the quantity the
+          wholesale market attributed to this DSO (``active_power_rt``, set by the
+          substation loop) and evaluate the quadratic wholesale node curve at that
+          quantity to obtain ``Pwclear_RT``. The clearing type is CONGESTED if that
+          quantity exceeds ``DSO_Q_max``. If this fails for any reason the method
+          falls back to the ``lmp=False`` behavior.
+
         Args:
             hour_of_day (int): current hour of the day
             day_of_week (int): current day of the week
-            lmp:
+            lmp (bool): True if a wholesale-market RT result is available
         """
         if lmp is False:
             self.Pwclear_RT, self.trial_cleared_quantity_RT, self.trial_clear_type_RT = \
@@ -344,11 +474,16 @@ class DSOMarket:
     def set_Pwclear_DA(self, hour_of_day, day_of_week):
         """ Function used to implement the DA trial wholesale node clearing and update the Pwclear_DA value
 
+        Each hour ``idx`` of the DA window is cleared against the wholesale node
+        supply curve for the corresponding future day-of-week and hour-of-day
+        (the window may wrap past midnight into the next day).
+
         Args:
-            hour_of_day (int): current hour of the day
+            hour_of_day (int): current hour of the day (first hour of the DA window)
             day_of_week (int): current day of the week
         """
         for idx in range(self.windowLength):
+            # map the window index onto the (day, hour) of the supply curve it falls in
             day = (day_of_week + (idx + hour_of_day) // 24) % 7
             hour = (hour_of_day + idx) % 24
             self.Pwclear_DA[idx], self.trial_cleared_quantity_DA[idx], \
@@ -358,13 +493,16 @@ class DSOMarket:
     def get_prices_of_quantities(self, Q, day, hour):
         """ Returns the prices DSO quadratic curve cost for a list of quantities
 
+        Evaluates the wholesale node supply curve ``a*Q^2 + b*Q + c`` directly
+        (without sampling) for the given day and hour.
+
         Args:
-            Q (list of float): quantities
+            Q (list of float): quantities, in kW
             day (int): day of the week
             hour (int): hour of the day
 
         Returns:
-            P (list of float): prices for the quantities
+            P (list of float): wholesale prices for the quantities, in $/kWh
         """
         P = [self.curve_a[day][hour] * quantity * quantity +
              self.curve_b[day][hour] * quantity + self.curve_c[day][hour]
@@ -372,10 +510,26 @@ class DSOMarket:
         return P
 
     def trial_wholesale_clearing(self, curve_ws_node, curve_DSO, day, hour):
-        """ An internal shared function called by set_Pwclear_RT and 
-        set_Pwclear_DA functions to implement the trial wholesale node clearing
+        """ Perform one wholesale trial clearing between the wholesale node supply
+        curve and the aggregated DSO demand curve.
 
-       Perform one wholesale trial clearing between supply and aggregated DSO demand.
+        Internal helper shared by :meth:`set_Pwclear_RT` and :meth:`set_Pwclear_DA`.
+        Both curves are in wholesale price space. Two cases are handled:
+
+        1. **Uncontrollable demand only** (``curve_DSO.uncontrollable_only``): the
+           demand curve is a vertical line at ``curve_DSO.quantities[0]``, so the
+           cleared quantity is that value and the price is linearly interpolated on
+           the sampled supply curve (capped at ``price_cap``). Negative demand
+           returns price 0 (business-as-usual case).
+        2. **Price-responsive demand**: the supply curve is evaluated at the demand
+           curve's quantity samples (or set to the TOU price when ``rate == 'TOU'``)
+           and the samples are scanned for the first segment where the buyer price
+           crosses from above to below the seller price. The intersection of the two
+           line segments gives the cleared price and quantity. A vertical demand
+           segment (two equal quantities) is intersected with a +/-0.1 kW secant of
+           the supply curve instead; if that still fails the segment is widened
+           backwards until a non-vertical segment is found. If no crossing exists
+           the curve end points are used as a fallback.
 
         Args:
             curve_ws_node (Curve): Wholesale-node supply curve.
@@ -385,13 +539,16 @@ class DSOMarket:
 
         Returns:
             tuple[float, float, MarketClearingType]:
-                Cleared wholesale price ($/kWh), cleared quantity (kWh), and clearing type.
+                Cleared wholesale price ($/kWh), cleared quantity (kW), and clearing type.
+                ``(inf, inf, FAILURE)`` is returned when the curves do not overlap.
+                The type is CONGESTED when the cleared quantity exceeds ``DSO_Q_max``.
         """
 
         Pwclear = None
         cleared_quantity = None
         trial_clear_type = None
         cleared_price = None
+        # Case 1: only uncontrollable demand -> vertical demand curve at quantities[0]
         if curve_DSO.uncontrollable_only:
             temp = curve_DSO.quantities[0]
             if temp < 0.0:
@@ -401,6 +558,7 @@ class DSOMarket:
                 return 0.0, temp, MarketClearingType.UNCONGESTED
             if min(curve_ws_node.quantities) <= temp <= max(curve_ws_node.quantities):
                 cleared_quantity = temp
+                # linearly interpolate the supply price at the cleared quantity
                 for idx in range(1, self.num_samples):
                     if curve_ws_node.quantities[idx - 1] < cleared_quantity < curve_ws_node.quantities[idx]:
                         cleared_price = curve_ws_node.prices[idx - 1] + (
@@ -422,6 +580,8 @@ class DSOMarket:
                 log.info("dso quantities: curve_DSO" + str(curve_DSO.quantities))
                 return float('inf'), float('inf'), MarketClearingType.FAILURE
         else:
+            # Case 2: price-responsive demand -> find where the demand and supply curves cross
+            # check that the two curves overlap on the quantity axis
             max_q = min(max(curve_ws_node.quantities), max(curve_DSO.quantities))
             min_q = max(min(curve_ws_node.quantities), min(curve_DSO.quantities))
             if max_q <= min_q:
@@ -431,10 +591,13 @@ class DSOMarket:
             # x, buyer_prices, seller_prices = \
             #     resample_curve_for_market(curve_DSO.quantities, curve_DSO.prices,
             #                               curve_ws_node.quantities, curve_ws_node.prices)
+            # Sample the supply curve at the same quantities as the demand curve so the two
+            # can be compared point by point
             buyer_prices = curve_DSO.prices
             buyer_quantities = curve_DSO.quantities
             seller_quantities = buyer_quantities
             if self.rate == 'TOU':
+                # flat time-of-use price from the schedule server (DSO buses are 1-indexed)
                 seller_prices = []
                 tou_price = self.gproxy.read_tou_schedules("tou_price", self.current_time, self.dso_bus-1)
                 for _ in curve_DSO.prices:
@@ -443,16 +606,19 @@ class DSOMarket:
                 seller_prices = self.get_prices_of_quantities(buyer_quantities, day, hour)
 
             # seller_prices[0]=0.0
+            # force the supply curve to the price cap at the end so a crossing always exists
             seller_prices[-1] = self.price_cap
             # buyer_quantities, buyer_prices = resample_curve(curve_DSO.quantities, curve_DSO.prices,
             #                                                 min_q, max_q, self.num_samples)
             # seller_quantities, seller_prices = resample_curve(curve_ws_node.quantities, curve_ws_node.prices,
             #                                                   min_q, max_q, self.num_samples)
             for idx in range(len(buyer_quantities) - 1):
+                # demand price is above supply at idx and below it at idx+1 -> curves cross in this segment
                 if buyer_prices[idx] > seller_prices[idx] and buyer_prices[idx + 1] < seller_prices[idx + 1]:
                     idx_old = idx
                     index_delta = 1
                     if idx < self.num_samples and buyer_quantities[idx] == buyer_quantities[idx + index_delta]:
+                        # vertical demand segment: intersect it with a short secant of the supply curve
                         p1 = (buyer_quantities[idx], buyer_prices[idx])
                         p2 = (buyer_quantities[idx + index_delta], buyer_prices[idx + index_delta])
                         quantity_point = [buyer_quantities[idx] - 0.1, buyer_quantities[idx] + 0.1]
@@ -461,12 +627,15 @@ class DSOMarket:
                         p4 = (quantity_point[1], price_point[1])
                         Pwclear, cleared_quantity = get_intersect(p1, p2, p3, p4)
                     else:
+                        # ordinary segment: intersect demand and supply line segments
                         p1 = (buyer_quantities[idx], buyer_prices[idx])
                         p2 = (buyer_quantities[idx + index_delta], buyer_prices[idx + index_delta])
                         p3 = (seller_quantities[idx], seller_prices[idx])
                         p4 = (seller_quantities[idx + index_delta], seller_prices[idx + index_delta])
                         Pwclear, cleared_quantity = get_intersect(p1, p2, p3, p4)
                     if Pwclear == float('inf'):
+                        # segments were parallel; widen the segment backwards past repeated
+                        # quantities until it has a non-zero width and retry
                         # if buyer_quantities[idx] == buyer_quantities[idx + index_delta]:
                         log.info(" Warning dso clearing problem points -- buyer_quantities[idx]: " + str(
                             buyer_quantities[idx]) +
@@ -505,6 +674,8 @@ class DSOMarket:
                      ", buyer_prices: " + str(buyer_prices) +
                      ", seller_prices: " + str(seller_prices))
 
+            # Fallback when no crossing was found: if demand is above supply everywhere,
+            # clear at the high-quantity end; otherwise clear at the low-quantity end
             if buyer_prices[0] > seller_prices[0]:
                 if max_q == max(curve_ws_node.quantities):
                     Pwclear = buyer_prices[-1]
@@ -526,13 +697,22 @@ class DSOMarket:
             return Pwclear, cleared_quantity, trial_clear_type
 
     def substation_supply_curve_RT(self, retail_obj):
-        """ Function used to generate the RT supply curve for each substation
+        """ Build the RT substation supply curve sent from the DSO to the retail market.
 
-        Build the RT supply curve sent from DSO to a retail market.
+        The RT trial-cleared wholesale price ``Pwclear_RT`` is converted to a retail
+        price ``Prclear_RT`` and turned into a supply curve in one of three ways:
+
+        - **Transformer degradation enabled**: :meth:`supply_curve` builds a curve that
+          is ``Prclear_RT`` plus a transformer owning-cost adder that grows with loading.
+        - **Congested** (``trial_cleared_quantity_RT`` > retail ``Q_max``): the curve is
+          flat at ``Prclear_RT`` up to the retail ``Q_max`` and then ramps linearly by
+          ``FeederCongPrice`` per kW up to ``DSO_Q_max`` (capped at ``price_cap``).
+        - **Uncongested**: the curve is flat at ``Prclear_RT`` from 0 to ``DSO_Q_max``.
 
         Args:
             retail_obj (RetailMarket): Retail market object providing feeder constraints
-                and RT buyer curve context.
+                (``Q_max``, ``FeederCongCapacity``, ``FeederPkDemandCapacity``,
+                ``FeederCongPrice``, ``maxPuLoading``, ``TOC_dict``) and RT buyer curve context.
 
         Returns:
             Curve: RT substation supply curve in retail-price space.
@@ -556,8 +736,10 @@ class DSOMarket:
         elif self.trial_cleared_quantity_RT > Q_max_retail:
             # the DSO's Q_max has been increased
             # after observing buyer bids to be higher than the substation Q max
+            # flat price up to the retail Q_max ...
             id_original_Q_max = int(Q_max_retail / (Q_max_DSO / self.num_samples))
             price_range_original_Q_max = np.array([Prclear_RT] * id_original_Q_max)
+            # ... then a linear congestion ramp from the retail Q_max to the DSO Q_max
             range_congestion = self.num_samples - id_original_Q_max
             congestion_quantity = Q_max_DSO - Q_max_retail
             # placeholder for congestion surcharge
@@ -589,22 +771,27 @@ class DSOMarket:
         #     supply_curve_RT.prices = np.concatenate((price_range_original_Q_max, price_range_congestion))
         #     supply_curve_RT.quantities = np.linspace(0, Q_max_DSO, self.num_samples)
         else:
+            # uncongested: flat supply at the retail equivalent of the trial-cleared price
             # supply_curve_RT.quantities = np.linspace(0, max_retail, self.num_samples)
             supply_curve_RT.quantities = np.linspace(0, Q_max_DSO, self.num_samples)
             supply_curve_RT.prices = np.array([Prclear_RT] * self.num_samples)
         return supply_curve_RT
 
     def substation_supply_curve_DA(self, retail_obj):
-        """ Function used to generate the DA supply curves for each substation
+        """ Build the DA substation supply curves sent from the DSO to the retail market.
 
-        Build DA supply curves sent from DSO to a retail market.
+        Same construction as :meth:`substation_supply_curve_RT`, applied to each
+        hour of the DA window using ``Pwclear_DA[idx]``, with one difference: in the
+        congested case the curve spans 0 to ``trial_cleared_quantity_DA[idx]``
+        (rather than ``DSO_Q_max``), and in the uncongested case it spans 0 to the
+        retail ``Q_max``.
 
         Args:
             retail_obj (RetailMarket): Retail market object providing feeder constraints
                 and DA buyer curve context.
 
         Returns:
-            dict[int, Curve]: Hour-indexed DA substation supply curves.
+            dict[int, Curve]: Hour-indexed DA substation supply curves in retail-price space.
         """
 
         FeederCongCapacity = retail_obj.FeederCongCapacity
@@ -633,6 +820,7 @@ class DSOMarket:
                 if self.trial_cleared_quantity_DA[idx] > Q_max_retail:
                     # the DSO's Q_max has been increased
                     # after observing buyer bids to be higher than the substation Q max
+                    # flat price up to the retail Q_max, then a linear congestion ramp
                     id_original_Q_max = int(Q_max_retail / (self.trial_cleared_quantity_DA[idx] / self.num_samples))
                     price_range_original_Q_max = np.array([Prclear_DA[idx]] * id_original_Q_max)
                     range_congestion = self.num_samples - id_original_Q_max
@@ -646,26 +834,25 @@ class DSOMarket:
                     supply_curve_DA[idx].quantities = np.linspace(0, self.trial_cleared_quantity_DA[idx],
                                                                   self.num_samples)
                 else:
+                    # uncongested: flat supply at the retail equivalent of the trial-cleared price
                     supply_curve_DA[idx].quantities = np.linspace(0, Q_max_retail, self.num_samples)
                     supply_curve_DA[idx].prices = np.array([Prclear_DA[idx]] * self.num_samples)
         return supply_curve_DA
 
     def supply_curve(self, Prclear, FeederCongCapacity, FeederPkDemandCapacity, num_samples, Q_max, maxPuLoading,
                      TOC_dict):
-        """ An internal shared function called by substation_supply_curve_RT 
-        and substation_supply_curve_DA functions to generate the supply curve 
-        when considering the transformer degradation
+        """ Build a retail supply curve with a transformer owning-cost adder.
 
-        Create a supply curve with transformer-degradation adder.
+        Internal helper shared by :meth:`substation_supply_curve_RT` and
+        :meth:`substation_supply_curve_DA` when transformer degradation is enabled.
+        It first forms a piecewise baseline price curve using the feeder peak-demand
+        and congestion thresholds, then adds a per-kW owning-cost component derived
+        from :meth:`generate_TOC`, so that the price rises as transformer loading
+        (and therefore aging) increases.
 
-        Used by RT/DA substation supply-curve builders when degradation is enabled.
-
-        Build a retail supply curve with optional transformer owning-cost adder.
-
-        This helper is used by both RT and DA substation supply-curve builders when
-        transformer degradation is enabled. It first forms a piecewise baseline
-        price curve (using feeder capacity thresholds), then adds a per-kW owning-cost
-        component derived from :meth:`generate_TOC`.
+        Note that the peak-demand and congestion prices are currently both set to
+        ``Prclear``, so the baseline is flat and the only slope comes from the
+        owning-cost adder.
 
         Args:
             Prclear (float): Base retail clearing price in $/kWh.
@@ -717,19 +904,32 @@ class DSOMarket:
         return SupplyQuantities, SupplyPrices
 
     def generate_TOC(self, costInterval, maxPuLoad, num_samples, TOC_dict):
-        """ Compute transformer total owning cost (TOC) of transformer over 
+        """ Compute transformer total owning cost (TOC) of transformer over
         sampled loading points.
+
+        For each of ``num_samples`` constant per-unit loading levels up to
+        ``maxPuLoad``, the transformer hot-spot temperature is simulated over
+        ``OperatingPeriod`` minutes (IEEE C57.91-style top-oil and winding rise
+        model). This gives an aging acceleration factor ``F_AA``, its time average
+        ``F_EQA``, and the projected life ``L = Base_Year / F_EQA``. The total owning
+        cost ``TOC = BP + A*P_NLL + B*P_LL`` is then amortized over ``L`` and expressed
+        as dollars per ``costInterval`` minutes.
 
         Args:
             costInterval (int): Cost accumulation interval in minutes.
             maxPuLoad (float): Maximum per-unit loading factor.
             num_samples (int): Number of sampled loading points.
-            TOC_dict (dict): Transformer thermal/economic parameters.
+            TOC_dict (dict): Transformer thermal/economic parameters
+                (see :class:`~tesp_support.dsot.retail_market.RetailMarket`).
 
         Returns:
             tuple[list[float], list[float]]:
                 - DollarsForPlot: Cost values over sampled loading points.
                 - LoadsForPlot: Per-unit loading points used for plotting.
+
+        Notes:
+            ``self.Feqa_T`` is updated as a side effect with the equivalent aging
+            factor per hour for each loading level (recorded in the DSO metrics).
         """
         # Import TOC dictionary
         OperatingPeriod = TOC_dict['OperatingPeriod']
@@ -810,90 +1010,93 @@ class DSOMarket:
 
         return DollarsForPlot, LoadsForPlot
 
+    # ------------------------------------------------------------------------
+    # HELICS subscription callbacks. The substation loop maps each of these to
+    # a topic (e.g. 'lmp_rt_<bus>', 'cleared_q_da_<bus>') in its topic map and
+    # calls them with the raw string value whenever the subscription updates.
+    # ------------------------------------------------------------------------
+
     def set_ref_load(self, ref_load):
-        """ Set reference ERCOT load from a complex-power string based on 
-        provided load by a csv file after base case.
+        """ Set reference (base case) substation load, used when the DSO has no
+        GridLAB-D feeders and runs from a reference load profile instead.
 
         Args:
-            ref_load (str): Total substation load value.
+            ref_load (str): Total substation load as a (possibly complex) power
+                string; parsed to kW and stored in ``total_load``.
         """
         val = parse_kw(ref_load)
         self.total_load = val
 
     def set_total_load(self, total_load):
-        """ Set the residential load based on provided load by GLD, complex number
+        """ Set the measured substation load reported by GridLAB-D.
 
         Args:
-            total_load (str): Total substation load value.
+            total_load (str): Total substation load as a (possibly complex) power
+                string; parsed to kW and stored in ``total_load``.
         """
         val = parse_kw(total_load)
         self.total_load = val
 
     def set_ind_load(self, industrial_load):
-        """ Set the industrial load based on provided load by a csv file after 
-        base-case, complex number
+        """ Set the current industrial load of the substation (from the
+        industrial load player).
 
         Args:
-            industrial_load (str): industrial load of substation
+            industrial_load (str): industrial load as a (possibly complex) power
+                string; parsed to kW and stored in ``ind_load``.
         """
         val = parse_kw(industrial_load)
         self.ind_load = val
 
     def set_ind_load_da(self, industrial_load_da):
-        """ Set the ercot ind load for the next 24-hours provided load by a csv 
-        file after base-case, complex number.
-
-        Set day-ahead industrial load profile (MW) for the DA horizon.
+        """ Set the day-ahead industrial load forecast for the DA horizon.
 
         Args:
-            industrial_load_da (str (24 x 1 array of double)): JSON-encoded 
-            array of industrial load values in MW.
+            industrial_load_da (str): JSON-encoded array of industrial load values
+                in MW; converted to kW and stored in ``ind_load_da``.
         """
         temp = json.loads(industrial_load_da)
         self.ind_load_da = np.array(temp) * 1000.0
 
     def set_ref_load_da(self, ref_load_da):
-        """ Set the ercot load for the next 24-hours provided load by a csv file
-        after base-case, complex number
+        """ Set the day-ahead reference (base case) load forecast.
 
         Args:
-            ref_load_da (str (24 x 1 array of double)): JSON-encoded array 
-            of ercot load values for the next day ahead.
+            ref_load_da (str): JSON-encoded array of reference load values for the
+                DA horizon, in MW (converted to kW by the substation loop).
         """
         self.ref_load_da = json.loads(ref_load_da)
 
     def set_lmp_da(self, val):
-        """ Set the lmp for day ahead
+        """ Set the day-ahead LMPs received from the wholesale market.
 
         Args:
-            val (array of double): JSON-encoded RT LMP payload for the day 
-            ahead.
-
+            val (str): JSON-encoded array of hourly DA LMPs for this bus, in $/MWh.
         """
         self.lmp_da = json.loads(val)
 
     def set_lmp_rt(self, val):
-        """ Set the lmp for real time
+        """ Set the real-time LMP received from the wholesale market.
 
         Args:
-            val (double): lmp for the bus/substation
+            val (str): JSON-encoded RT LMP for this bus, in $/MWh (read as
+                ``lmp_rt[0]`` by the substation loop).
         """
         self.lmp_rt = json.loads(val)
 
     def set_cleared_q_da(self, val):
-        """Set cleared day-ahead quantities.
+        """Set day-ahead quantities cleared for this DSO by the wholesale market.
 
         Args:
-            val (str): JSON-encoded array of DA cleared quantities (lmp for the 
-            bus/substation).
+            val (str): JSON-encoded array of hourly DA cleared quantities, in MW.
         """
         self.cleared_q_da = json.loads(val)
 
     def set_cleared_q_rt(self, val):
-        """Set cleared real-time quantity.
+        """Set real-time quantity cleared for this DSO by the wholesale market.
 
         Args:
-            val (str): JSON-encoded RT cleared quantity (lmp for the bus/substation).
+            val (str): JSON-encoded RT cleared quantity, in MW.
         """
         self.cleared_q_rt = json.loads(val)
 
@@ -919,14 +1122,11 @@ def test():
     from .retail_market import RetailMarket
 
     def test_dso_clearing_RT():
-        """    Validate real-time (RT) DSO clearing behavior on sample bids.
+        """Run a representative real-time (RT) DSO + retail clearing scenario.
 
-        Run a representative real-time (RT) DSO + retail clearing scenario.
-
-        Typical checks:
-        - RT bid cleaning and aggregation succeed,
-        - RT clearing returns finite price and quantity,
-        - outputs are within configured market bounds.
+        Builds a DSO and retail market, submits sample RT buyer bids, scales them
+        to the DSO, performs the RT trial wholesale clearing, builds the substation
+        supply curve, clears the retail market, and plots/prints the results.
 
         Returns:
             None.
@@ -1090,14 +1290,10 @@ def test():
     # plt.show()
 
     def test_dso_clearing_DA():
-        """    Validate day-ahead (DA) DSO clearing behavior over the DA horizon.
-        
-        Run a representative day-ahead (DA) DSO + retail clearing scenario.
+        """Run a representative day-ahead (DA) DSO + retail clearing scenario.
 
-        Typical checks:
-        - DA bid cleaning and interval aggregation succeed,
-        - interval-by-interval clearing completes,
-        - cleared DA price/quantity arrays are dimensionally consistent.
+        Same as ``test_dso_clearing_RT`` but for the DA window, with one bid
+        curve per hour.
 
         Returns:
             None.

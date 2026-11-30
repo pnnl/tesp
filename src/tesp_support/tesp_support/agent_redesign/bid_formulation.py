@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple
 
-from . import preference_curve as pc  # both modules must live in the same package
+from . import preference_curve as pc
 
 __all__ = [
     "Q", "P", "Bid", "Bounds", "UNBOUNDED",

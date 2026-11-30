@@ -18,8 +18,8 @@ Coordinate the foundation modules into agent behavior: sensing, bidding, clearin
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                    device_agent.py                        │
-│               (top-level orchestrator)                    │
+│                    device_agent.py                       │
+│               (top-level orchestrator)                   │
 ├──────────┬──────────┬──────────────┬─────────────────────┤
 │ market   │ command  │ gridlabd     │ flexibility         │
 │ _agent   │ _arbiter │ _interface   │ _ledger             │

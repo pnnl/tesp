@@ -97,6 +97,7 @@ from enum import Enum
 from typing import Any, Protocol
 
 import numpy as np
+from pathlib import Path
 
 from tesp_support.api.parse_helpers import parse_number
 from tesp_support.agent_redesign import bid_formulation as bidding  

@@ -40,7 +40,7 @@ HVAC	| Slider setting, deadband, thermal mass, fuel type, air exchange
 Water Heater	| Tank volume, fuel type, efficiency
 EV Charger	| Max/Min power draw, EV capacity, schedule
 Battery	| Min/Max SoC, charge/discharge efficiency, operating mode (reserve, bill savings, etc.), 
-PV	| Array size, generating efficiency, etc.
+PV	| Array size, generating efficiency, irradiance, etc.
 
 ### Outputs:
 *Universal regardless of agent device*
@@ -63,6 +63,7 @@ Inputs:
 * Baseline quantity $Q₀$ from Function 2.
 
 Outputs: A parameterized isoelastic curve function:
+*Note: it may be useful to add a scalar to the isoelastic curve function, but this may depend on how sensitive results are in test runs. -Dan*
 
 $Q(P)=Q_0 (P/P_0 )^(−ε)$
 
@@ -71,6 +72,8 @@ where the elasticity ε is derived from k. The mapping k → ε must satisfy:
 * $k = 1 ⟹ ε = ε_max$ (highly elastic; device aggressively curtails when price is high)
 
 A reasonable mapping is $ε = ε_max · f(k)$ where $f$ is monotonically increasing (linear, exponential, or logistic depending on desired sensitivity).
+
+*Note: unlikely to be linear, but worth inculding in documentation. -Dan*
 
 ## Separate from Agents: Bid Formulation
 *Create price-quantity bid curve for market submission, based on defined flexibility and customer preference curve*

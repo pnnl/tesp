@@ -81,7 +81,7 @@ def hvac_config():
 
 @pytest.fixture
 def definition(house_config, hvac_config):
-    return HVACDefinition.from_dsot_config(house_config, hvac_config)
+    return HVACDefinition.config(house_config, hvac_config)
 
 
 def make_weather(mean_temp=85.0, amplitude=12.0, peak_solar=60.0, n=N_HOURS, step=HOUR):
@@ -126,7 +126,7 @@ class TestHVACDefinition:
         ("HEAT_PUMP", 54000.0), ("GAS", 50000.0), ("ELECTRIC", 50000.0)])
     def test_matches_dsot(self, house_config, hvac_config, heating, design_heating):
         house_config["heating"] = heating
-        d = HVACDefinition.from_dsot_config(house_config, hvac_config)
+        d = HVACDefinition.config(house_config, hvac_config)
         assert d.UA == pytest.approx(self.DSOT_UA)
         assert d.CA == pytest.approx(self.DSOT_CA)
         assert d.HM == pytest.approx(self.DSOT_HM)
@@ -148,7 +148,7 @@ class TestHVACDefinition:
         assert HeatingFuel.from_string("GAS") == HeatingFuel.GAS
 
     def test_overrides(self, house_config, hvac_config):
-        d = HVACDefinition.from_dsot_config(house_config, hvac_config, slider=0.8,
+        d = HVACDefinition.config(house_config, hvac_config, slider=0.8,
                                             cooling_design_temperature=100.0)
         assert d.slider == 0.8
         assert d.design_cooling_capacity > 54000.0
@@ -160,7 +160,7 @@ class TestHVACDefinition:
 
 class TestThermostatSchedule:
     def test_weekday_and_weekend_periods(self, hvac_config):
-        s = ThermostatSchedule.from_dsot_config(hvac_config)
+        s = ThermostatSchedule.config(hvac_config)
         friday = dt.datetime(2016, 8, 12)
         assert s.setpoints(friday.replace(hour=8)) == (75.0, 68.0)
         assert s.setpoints(friday.replace(hour=12)) == (78.0, 65.0)
@@ -172,7 +172,7 @@ class TestThermostatSchedule:
         assert s.setpoints(saturday.replace(hour=23)) == (74.0, 66.0)
 
     def test_house_forecast_from_schedule(self, hvac_config):
-        s = ThermostatSchedule.from_dsot_config(hvac_config)
+        s = ThermostatSchedule.config(hvac_config)
         house = HouseForecast.from_schedule(s, [1000.0] * 24, START, HOUR)
         assert house.cooling_setpoint[0] == 74.0  # 06:00, night
         assert house.cooling_setpoint[1] == 75.0  # 07:00, wakeup
@@ -356,13 +356,13 @@ class TestFlexibilityCooling:
         assert all(p.amenity >= 0.0 for i in flex.intervals for p in i.amenity_map)
 
     def test_slider_zero_removes_flexibility(self, house_config, hvac_config):
-        d = HVACDefinition.from_dsot_config(house_config, dict(hvac_config, slider_setting=0.0))
+        d = HVACDefinition.config(house_config, dict(hvac_config, slider_setting=0.0))
         for interval in define(d).intervals:
             assert interval.q_min_kw == pytest.approx(interval.q_max_kw, abs=1e-6)
             assert interval.q_baseline_kw == pytest.approx(interval.q_min_kw, abs=1e-6)
 
     def test_not_participating(self, house_config, hvac_config):
-        d = HVACDefinition.from_dsot_config(house_config, dict(hvac_config, cooling_participating=False))
+        d = HVACDefinition.config(house_config, dict(hvac_config, cooling_participating=False))
         for interval in define(d).intervals:
             assert interval.q_min_kw == interval.q_max_kw == interval.q_baseline_kw
 
@@ -412,15 +412,15 @@ class TestFlexibilityHeating:
             assert all(a <= b for a, b in itertools.pairwise(amenity))  # more heat -> warmer
 
     def test_resistance_uses_unit_cop(self, house_config, hvac_config, cold):
-        resistance = HVACDefinition.from_dsot_config(dict(house_config, heating="ELECTRIC"), hvac_config)
-        heat_pump = HVACDefinition.from_dsot_config(house_config, hvac_config)
+        resistance = HVACDefinition.config(dict(house_config, heating="ELECTRIC"), hvac_config)
+        heat_pump = HVACDefinition.config(house_config, hvac_config)
         obs = make_observation(air_temp=68.0, mode=HVACMode.HEATING)
         r = define(resistance, weather=cold, observation=obs).intervals[0]
         hp = define(heat_pump, weather=cold, observation=obs).intervals[0]
         assert r.q_baseline_kw > hp.q_baseline_kw
 
     def test_gas_heat_has_no_electric_flexibility(self, house_config, hvac_config, cold):
-        gas = HVACDefinition.from_dsot_config(dict(house_config, heating="GAS"), hvac_config)
+        gas = HVACDefinition.config(dict(house_config, heating="GAS"), hvac_config)
         flex = define(gas, weather=cold, observation=make_observation(air_temp=68.0, mode=HVACMode.HEATING))
         for interval in flex.intervals:
             assert interval.mode == HVACMode.HEATING
