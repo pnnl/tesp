@@ -4,16 +4,15 @@ Author: Trevor Hardy
 Last Update: 2 Dec 2026
 
 ## Summary
-Using the defined skills, templates, and GridLAB-D object definitions, the agent was able to successfully create the connections file needed with a simple prompt. The agent correctly found the linkages between batteries and inverters and asked clarifying questions of the user as directed in the skills. The resulting connections described in "connections.json" are imperfect but these imperfections are entirely a result of ambiguity present in GridLAB-D (e.g. two thermostat setpoints, command enumarations mis-matched). These imperfections can be mitigated in code and likely somewhat through improvements in the skill and GLD object parameter definitions.
+Using the defined skills, templates, and GridLAB-D object definitions, the agent was able to successfully create the connections file needed with a simple prompt. The agent correctly found the linkages between batteries and inverters and asked clarifying questions of the user as directed in the skills. The resulting connections described in "connections.json" are imperfect but these imperfections are entirely a result of ambiguity present in GridLAB-D (e.g. two thermostat set points, command enumerations mis-matched). These imperfections can be mitigated in code and likely somewhat through improvements in the skill and GLD object parameter definitions.
 
 
 ## Prompt
-```text
-Using the skills in the tesp/design/llm/ folder, I would like to create a connections JSON using the "50_house" GridLAB-D model where agents are used to control the HVACs and batteries in the model.
-```
+
+>Using the skills in the tesp/design/llm/ folder, I would like to create a connections JSON using the "50_house" GridLAB-D model where agents are used to control the HVACs and batteries in the model.
 
 ## Running and Interactions
-Excerpts from the coding agent running
+Excerpts from the coding agent run:
 
 >The workflow centers on connect_agents_to_GLD, which orchestrates the steps: the data dictionary template, the data dictionary, the GLD interface definition, the agent interface definition, and then the connections. Next I'll read the templates, the resources, and the glm.
 >
