@@ -1,0 +1,1557 @@
+{
+    "federate name": "hvac_agents",
+    "inputs": [
+        {
+            "object name": "F1_H_1_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_1_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_1_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_2_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_3_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_3_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_3_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_4_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_4_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_4_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_5_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_6_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_6_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_6_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_7_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_7_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_7_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_8_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_8_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_8_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_9_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_9_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_9_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_10_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_11_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_11_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_11_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_12_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_12_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_12_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_13_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_13_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_13_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_14_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_14_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_14_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_15_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_16_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_16_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_16_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_17_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_17_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_17_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_18_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_18_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_18_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_19_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_19_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_19_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_20_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_21_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_21_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_21_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_22_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_22_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_22_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_23_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_23_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_23_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_24_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_24_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_24_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_25_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_26_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_26_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_26_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_27_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_27_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_27_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_28_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_28_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_28_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_29_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_29_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_29_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_30_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_31_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_31_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_31_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_32_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_32_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_32_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_33_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_33_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_33_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_34_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_34_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_34_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_35_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_36_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_36_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_36_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_37_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_37_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_37_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_38_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_38_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_38_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_39_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_39_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_39_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_40_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_41_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_41_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_41_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_42_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_42_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_42_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_43_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_43_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_43_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_44_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_44_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_44_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_45_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_46_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_46_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_46_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_47_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_47_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_47_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_48_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_48_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_48_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_49_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_49_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_49_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        },
+        {
+            "object name": "F1_H_50_agent",
+            "parameter name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "object name": "F1_H_50_agent",
+            "parameter name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "object name": "F1_H_50_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        }
+    ],
+    "outputs": [
+        {
+            "object name": "F1_H_1_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_2_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_3_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_4_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_5_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_6_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_7_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_8_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_9_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_10_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_11_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_12_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_13_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_14_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_15_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_16_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_17_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_18_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_19_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_20_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_21_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_22_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_23_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_24_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_25_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_26_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_27_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_28_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_29_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_30_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_31_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_32_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_33_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_34_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_35_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_36_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_37_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_38_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_39_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_40_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_41_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_42_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_43_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_44_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_45_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_46_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_47_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_48_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_49_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        },
+        {
+            "object name": "F1_H_50_agent",
+            "parameter name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        }
+    ]
+}

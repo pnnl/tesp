@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2000/svg" xmlns:xl="http://www.w3.org/1999/xlink" viewBox="165 461 2139 1542" width="2139" height="1542">
+  <defs>
+    <marker orient="auto" overflow="visible" markerUnits="strokeWidth" id="FilledArrow_Marker" stroke-linejoin="miter" stroke-miterlimit="10" viewBox="-1 -3 6 6" markerWidth="6" markerHeight="6" color="black">
+      <g>
+        <path d="M 3.7333333 0 L 0 -1.4 L 0 1.4 Z" fill="currentColor" stroke="currentColor" stroke-width="1"/>
+      </g>
+    </marker>
+  </defs>
+  <g id="Canvas_1" stroke="none" fill-opacity="1" stroke-dasharray="none" fill="none" stroke-opacity="1">
+    <title>Canvas 1</title>
+    <rect fill="white" x="165" y="461" width="2139" height="1542"/>
+    <g id="Canvas_1_Layer_1">
+      <title>Layer 1</title>
+      <g id="Graphic_2">
+        <path d="M 179.17188 511.3828 L 514.1719 511.3828 C 521.3516 511.3828 527.1719 517.2031 527.1719 524.3828 L 527.1719 695.3828 C 527.1719 702.5625 521.3516 708.3828 514.1719 708.3828 L 179.17188 708.3828 C 171.99217 708.3828 166.17188 702.5625 166.17188 695.3828 L 166.17188 524.3828 C 166.17188 517.2031 171.99217 511.3828 179.17188 511.3828 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(171.17188 545.5388)" fill="black">
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="128.372" y="15" xml:space="preserve">User prompt:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="8.332" y="33.448" xml:space="preserve">“Using the ’50_house’ GLD model, add battery </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="6.948" y="51.895996" xml:space="preserve">and HVAC agents that can bid into a local retail </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="5.684" y="70.34399" xml:space="preserve">market run by a DSO. The agents will also need </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="8.644" y="88.79199" xml:space="preserve">to respond the the cleared retail price to adjust </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="1.828" y="107.23999" xml:space="preserve">the operation of the devices they are managing.” </tspan>
+        </text>
+      </g>
+      <g id="Graphic_3">
+        <path d="M 617.8164 480.28516 L 877.0117 480.28516 C 884.1914 480.28516 890.0117 486.10545 890.0117 493.28516 L 890.0117 726.4805 C 890.0117 733.6602 884.1914 739.4805 877.0117 739.4805 L 617.8164 739.4805 C 610.6367 739.4805 604.8164 733.6602 604.8164 726.4805 L 604.8164 493.28516 C 604.8164 486.10545 610.6367 480.28516 617.8164 480.28516 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(609.8164 497.8346)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> connect_agents_to_GLD</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="53.46411" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="53.46411" xml:space="preserve"> GridLAB-D is being used and </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="71.92822" xml:space="preserve">agents are managing devices </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="90.37622" xml:space="preserve">modeled in GridLAB-D.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="127.82422" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="127.82422" xml:space="preserve"> Sequence of skill </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">instantiations with glue instructions.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="183.73633" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="183.73633" xml:space="preserve"> triggers sequence of </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="202.20044" xml:space="preserve">skills to define connections between </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="220.64844" xml:space="preserve">GLD and agent. </tspan>
+        </text>
+      </g>
+      <g id="Line_4">
+        <line x1="528.1719" y1="609.8828" x2="587.9164" y2="609.8828" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Graphic_5">
+        <path d="M 588.8828 794.0703 L 905.9453 794.0703 C 913.125 794.0703 918.9453 799.8906 918.9453 807.0703 L 918.9453 1207.0703 C 918.9453 1214.25 913.125 1220.0703 905.9453 1220.0703 L 588.8828 1220.0703 C 581.7031 1220.0703 575.8828 1214.25 575.8828 1207.0703 L 575.8828 807.0703 C 575.8828 799.8906 581.7031 794.0703 588.8828 794.0703 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(580.8828 812.0061)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> define_gld_data_dictionary_template</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="53.46411" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="53.46411" xml:space="preserve"> GridLAB-D has connections to other </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="71.92822" xml:space="preserve">software that needs to be defined and no data </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="90.37622" xml:space="preserve">dictionary template has been defined</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="127.82422" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="127.82422" xml:space="preserve"> Prompt users to see if an </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">existing data dictionary is appropriate. If not, </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="164.73633" xml:space="preserve">make a new one based on heuristics of what </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">devices and agents typically need to </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="201.63232" xml:space="preserve">exchange. Also prompt for any other </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="220.08032" xml:space="preserve">parameters to monitor. Use existing GLD </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="238.52832" xml:space="preserve">object interface definitions to help users </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="256.97632" xml:space="preserve">understand what parameters are available.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="294.4243" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="294.4243" xml:space="preserve">  </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="312.88843" xml:space="preserve"> - GLD data dictionary template file </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="331.33643" xml:space="preserve">appropriate to this analysis.</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="349.78442" xml:space="preserve">- GLD interface definition template file </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="368.2324" xml:space="preserve">(defining needed inputs and outputs) </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="386.6804" xml:space="preserve">appropriate to this analysis.</tspan>
+        </text>
+      </g>
+      <g id="Line_6">
+        <line x1="747.4141" y1="740.4805" x2="747.4141" y2="777.1703" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Graphic_7">
+        <path d="M 588.8828 1280.6367 L 905.9453 1280.6367 C 913.125 1280.6367 918.9453 1286.457 918.9453 1293.6367 L 918.9453 1578.8125 C 918.9453 1585.9922 913.125 1591.8125 905.9453 1591.8125 L 588.8828 1591.8125 C 581.7031 1591.8125 575.8828 1585.9922 575.8828 1578.8125 L 575.8828 1293.6367 C 575.8828 1286.457 581.7031 1280.6367 588.8828 1280.6367 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(580.8828 1296.5044)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> define_gld_data_dictionary</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="53.46411" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="53.46411" xml:space="preserve"> GridLAB-D data dictionary template </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="71.92822" xml:space="preserve">file has been defined but the data dictionary </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="90.37622" xml:space="preserve">file for this analysis doesn’t exist.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="127.82422" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="127.82422" xml:space="preserve"> Using user-identified GridLAB-D </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">model (if one can’t be inferred from context) </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="164.73633" xml:space="preserve">and data dictionary template previously </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">defined, generate the GLD data dictionary of </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="201.63232" xml:space="preserve">all objects and parameters needed for this </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="220.08032" xml:space="preserve">analysis</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="257.52832" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="257.52832" xml:space="preserve">  GLD data dictionary </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="275.99243" xml:space="preserve">appropriate to this analysis.</tspan>
+        </text>
+      </g>
+      <g id="Line_8">
+        <line x1="747.4141" y1="1221.0703" x2="747.4141" y2="1263.7367" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Graphic_9">
+        <path d="M 588.8828 1690.414 L 905.9453 1690.414 C 913.125 1690.414 918.9453 1696.2344 918.9453 1703.414 L 918.9453 1988.5898 C 918.9453 1995.7695 913.125 2001.5898 905.9453 2001.5898 L 588.8828 2001.5898 C 581.7031 2001.5898 575.8828 1995.7695 575.8828 1988.5898 L 575.8828 1703.414 C 575.8828 1696.2344 581.7031 1690.414 588.8828 1690.414 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(580.8828 1724.7297)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> create_gld_interface_definitions</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="53.46411" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="53.46411" xml:space="preserve"> GridLAB-D has a data dictionary file </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="71.92822" xml:space="preserve">but no interface definition file.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="109.37622" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="109.37622" xml:space="preserve"> Using the data dictionary file </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="127.84033" xml:space="preserve">and the interface definition template file, </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">create the interface definition file defining all </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="164.73633" xml:space="preserve">the inputs and outputs for GLD specific to this </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">model used in this analysis.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="220.63232" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="220.63232" xml:space="preserve">  GLD data dictionary </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="239.09644" xml:space="preserve">appropriate to this analysis.</tspan>
+        </text>
+      </g>
+      <g id="Line_10">
+        <line x1="747.4141" y1="1592.8125" x2="747.4141" y2="1673.514" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Line_11">
+        <line x1="747.4141" y1="1629.4094" x2="1083.3736" y2="1627.7756" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Graphic_12">
+        <path d="M 1113.2734 1427 L 1372.4688 1427 C 1379.6485 1427 1385.4688 1432.8203 1385.4688 1440 L 1385.4688 1814 C 1385.4688 1821.1797 1379.6485 1827 1372.4688 1827 L 1113.2734 1827 C 1106.0937 1827 1100.2734 1821.1797 1100.2734 1814 L 1100.2734 1440 C 1100.2734 1432.8203 1106.0937 1427 1113.2734 1427 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(1105.2734 1459.6078)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="34.46411" xml:space="preserve">create_agent_definition_interface_files</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="71.91211" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="71.91211" xml:space="preserve"> Agents will be used in this </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="90.37622" xml:space="preserve">analysis and will need to interact with </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="108.82422" xml:space="preserve">other software. A GLD data dictionary </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="127.27222" xml:space="preserve">must already exist.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="164.72021" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="164.72021" xml:space="preserve"> For each type of device </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">being controlled, create an interface </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="201.63232" xml:space="preserve">definition file. Assume that all agents </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="220.08032" xml:space="preserve">controlling the same type of device </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="238.52832" xml:space="preserve">will exist as a single executable and </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="256.97632" xml:space="preserve">thus need only a single definition.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="294.4243" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="294.4243" xml:space="preserve"> agent interface </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="312.88843" xml:space="preserve">definition files, one for each type of </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="331.33643" xml:space="preserve">device being managed.</tspan>
+        </text>
+      </g>
+      <g id="Graphic_13">
+        <text transform="translate(814.8117 1610.016)" fill="black">
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="3.587345" y="15" xml:space="preserve">Called in “connect_agents_to_gld” </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="12.627345" y="33.448" xml:space="preserve">once GLD data dictionary exists</tspan>
+        </text>
+      </g>
+      <g id="Graphic_17">
+        <path d="M 1554.4375 480.28516 L 1813.6328 480.28516 C 1820.8125 480.28516 1826.6328 486.10545 1826.6328 493.28516 L 1826.6328 726.4805 C 1826.6328 733.6602 1820.8125 739.4805 1813.6328 739.4805 L 1554.4375 739.4805 C 1547.2578 739.4805 1541.4375 733.6602 1541.4375 726.4805 L 1541.4375 493.28516 C 1541.4375 486.10545 1547.2578 480.28516 1554.4375 480.28516 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(1546.4375 488.6106)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> define_connections</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="53.46411" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="53.46411" xml:space="preserve"> All agent and GLD interface </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="71.92822" xml:space="preserve">definition files exist</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="109.37622" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="109.37622" xml:space="preserve"> Match inputs and </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="127.84033" xml:space="preserve">outputs from the interface definition </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">file to produce a connections file </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="164.73633" xml:space="preserve">showing how the interfaces are </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">matched.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="220.63232" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="220.63232" xml:space="preserve"> Connection definition </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="239.09644" xml:space="preserve">file</tspan>
+        </text>
+      </g>
+      <g id="Line_19">
+        <line x1="891.0117" y1="609.8828" x2="1524.5375" y2="609.8828" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+      <g id="Graphic_18">
+        <text transform="translate(1116.0744 555.2108)" fill="black">
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="3.587345" y="69" xml:space="preserve">Called in “connect_agents_to_gld” </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="9.659345" y="87.448" xml:space="preserve">once all agent and GLD interface </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="93.83534" y="105.896" xml:space="preserve">files exist</tspan>
+        </text>
+      </g>
+      <g id="Graphic_20">
+        <path d="M 2029.961 462.5254 L 2289.1562 462.5254 C 2296.336 462.5254 2302.1562 468.3457 2302.1562 475.5254 L 2302.1562 744.2402 C 2302.1562 751.4199 2296.336 757.2402 2289.1562 757.2402 L 2029.961 757.2402 C 2022.7812 757.2402 2016.961 751.4199 2016.961 744.2402 L 2016.961 475.5254 C 2016.961 468.3457 2022.7812 462.5254 2029.961 462.5254 Z" stroke="gray" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <text transform="translate(2021.961 470.1626)" fill="black">
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="16" xml:space="preserve">SKILL:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="16" xml:space="preserve"> </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="34.46411" xml:space="preserve">create_helics_federate_configs</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="71.91211" xml:space="preserve">Trigger:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="71.91211" xml:space="preserve"> Connections file exists</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="109.37622" xml:space="preserve">Instructions:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="109.37622" xml:space="preserve"> Using an existing </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="127.84033" xml:space="preserve">template for a HELICS config file, </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="146.28833" xml:space="preserve">create the necessary HELICS config </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="164.73633" xml:space="preserve">files using reasonable defaults for all </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="183.18433" xml:space="preserve">federates. Get clarification when </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="201.63232" xml:space="preserve">necessary from user on federate </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="220.08032" xml:space="preserve">behavior.</tspan>
+          <tspan font-family="Helvetica Neue" font-weight="bold" font-size="16" fill="black" x="0" y="257.52832" xml:space="preserve">Result/output:</tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" y="257.52832" xml:space="preserve"> HELICS federate </tspan>
+          <tspan font-family="Helvetica Neue" font-size="16" fill="black" x="0" y="275.99243" xml:space="preserve">configuration files</tspan>
+        </text>
+      </g>
+      <g id="Line_21">
+        <line x1="1827.6328" y1="609.8828" x2="2000.061" y2="609.8828" marker-end="url(#FilledArrow_Marker)" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </g>
+    </g>
+  </g>
+</svg>

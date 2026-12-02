@@ -1,0 +1,32 @@
+{
+    "inputs": [
+        {
+            "name": "water temperature",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Temperature of the water in the water heater",
+            "required": true
+        },
+        {
+            "name": "water usage",
+            "data type": "float",
+            "unit": "gallons per minute",
+            "description": "Water usage of the water heater at the current time",
+            "required": false
+        }
+    ],
+    "outputs": [
+        {
+            "name": "water heater load bid",
+            "data type": "object",
+            "unit": "",
+            "description": "Price vs quantity curve describing the price-responsiveness of the water heater."
+        },
+        {
+            "name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the thermostat"
+        }
+    ]
+}

@@ -1,0 +1,132 @@
+{
+    "climate":[
+        "name"
+    ],
+    "office": [
+        "name"
+    ],
+    "battery": [
+        "name"
+    ],
+    "diesel_dg": [
+        "name"
+    ],
+    "inverter": [
+        "name"
+    ],
+    "solar": [
+        "name"
+    ],
+    "capacitor": [
+        "name"
+    ],
+    "fuse": [
+        "name"
+    ],
+    "line": [
+        "name"
+    ],
+    "load": [
+        "name"
+    ],
+    "meter": [
+        "name"
+    ],
+    "motor": [
+        "name"
+    ],
+    "node": [
+        "name"
+    ],
+    "overhead_line": [
+        "name"
+    ],
+    "recloser": [
+        "name"
+    ],
+    "regulator": [
+        "name"
+    ],
+    "regulator_configuration": [
+        "name"
+    ],
+    "sectionalizer": [
+        "name"
+    ],
+    "series_compensator": [
+        "name"
+    ],
+    "series_reactor": [
+        "name"
+    ],
+    "substation": [
+        "name"
+    ],
+    "switch": [
+        "name"
+    ],
+    "transformer": [
+        "name"
+    ],
+    "transformer_configuration": [
+        "name"
+    ],
+    "triplex_line": [
+        "name"
+    ], 
+    "triplex_load": [
+        "name"
+    ],
+    "triplex_meter": [
+        "name"
+    ],
+    "triplex_node": [
+        "name"
+    ],
+    "underground_line": [
+        "name"
+    ],
+    "ZIPload": [
+        "name"
+    ],
+    "evcharger": [
+        "name"
+    ],
+    "evcharger_det": [
+        "name"
+    ],
+    "house": [
+        "name"
+    ],
+    "residential_enduse": [
+        "name"
+    ],
+    "water_heater": [
+        "name"
+    ],
+    "collector": [
+        "name"
+    ],
+    "group_recorder": [
+        "name"
+    ],
+    "metrics_collector": [
+        "name"
+    ],
+    "metrics_collector_writer": [
+        "name"
+    ],
+    "multi_recorder": [
+        "name"
+    ],
+    "player": [
+        "name"
+    ],
+    "recorder": [
+        "name"
+    ],
+    "violation_recorder": [
+        "name"
+    ]
+
+}

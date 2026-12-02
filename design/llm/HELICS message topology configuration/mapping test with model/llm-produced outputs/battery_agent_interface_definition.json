@@ -1,0 +1,237 @@
+{
+    "federate name": "battery_agents",
+    "inputs": [
+        {
+            "object name": "F1_H_2_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_batt_agent",
+            "parameter name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_batt_agent",
+            "parameter name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        }
+    ],
+    "outputs": [
+        {
+            "object name": "F1_H_2_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_5_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_10_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_15_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_20_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_25_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_30_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_35_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_40_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        },
+        {
+            "object name": "F1_H_45_batt_agent",
+            "parameter name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        }
+    ]
+}

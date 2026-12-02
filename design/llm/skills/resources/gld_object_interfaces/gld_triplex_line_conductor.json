@@ -1,0 +1,12 @@
+{
+    "inputs": [
+    ],
+    "outputs": [
+        {"name": "resistance", "data type": "double", "unit": "Ohm/mile", "description": "resistance of cable in ohm/mile"},
+        {"name": "geometric_mean_radius", "data type": "double", "unit": "ft", "description": "geometric mean radius of the cable"},
+        {"name": "rating.summer.continuous", "data type": "double", "unit": "A", "description": "amp ratings for the cable during continuous operation in summer"},
+        {"name": "rating.summer.emergency", "data type": "double", "unit": "A", "description": "amp ratings for the cable during short term operation in summer"},
+        {"name": "rating.winter.continuous", "data type": "double", "unit": "A", "description": "amp ratings for the cable during continuous operation in winter"},
+        {"name": "rating.winter.emergency", "data type": "double", "unit": "A", "description": "amp ratings for the cable during short term operation in winter"}
+    ]
+}

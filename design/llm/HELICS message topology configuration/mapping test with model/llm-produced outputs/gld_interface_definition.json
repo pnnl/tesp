@@ -1,0 +1,2907 @@
+{
+    "federate name": "gld",
+    "inputs": [
+        {
+            "object name": "F1_H_1",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_1",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_1",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint",
+            "required": true
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery.",
+            "required": true
+        },
+        {
+            "object name": "F1_H_2_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_5_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_10_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_15_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_20_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_25_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_30_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_35_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_40_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        },
+        {
+            "object name": "F1_H_45_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode",
+            "required": true
+        }
+    ],
+    "outputs": [
+        {
+            "object name": "F1_H_1",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_1",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_1",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_1",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_2",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_3",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_4",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_5",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_6",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_7",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_8",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_9",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_10",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_11",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_12",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_13",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_14",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_15",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_16",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_17",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_18",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_19",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_20",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_21",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_22",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_23",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_24",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_25",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_26",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_27",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_28",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_29",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_30",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_31",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_32",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_33",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_34",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_35",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_36",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_37",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_38",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_39",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_40",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_41",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_42",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_43",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_44",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_45",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_46",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_47",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_48",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_49",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "heating_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat heating setpoint"
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "cooling_setpoint",
+            "data type": "double",
+            "unit": "degF",
+            "description": "thermostat cooling setpoint"
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "system_mode",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "heating/cooling system operation state"
+        },
+        {
+            "object name": "F1_H_50",
+            "parameter name": "hvac_load",
+            "data type": "double",
+            "unit": "kW",
+            "description": "heating/cooling system load"
+        },
+        {
+            "object name": "F1_H_2_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_5_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_10_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_15_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_20_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_25_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_30_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_35_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_40_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_45_batt",
+            "parameter name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "object name": "F1_H_2_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_5_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_10_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_15_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_20_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_25_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_30_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_35_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_40_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        },
+        {
+            "object name": "F1_H_45_batt_inverter",
+            "parameter name": "P_Out",
+            "data type": "double",
+            "unit": "VA",
+            "description": "Scheduled real power out in CONSTANT_PQ control mode"
+        }
+    ]
+}

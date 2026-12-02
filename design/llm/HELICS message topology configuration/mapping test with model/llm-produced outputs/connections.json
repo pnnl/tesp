@@ -1,0 +1,2644 @@
+{
+    "matches": [
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_1",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_1_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_1",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_1_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_1",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_1_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_1",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_1_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_1_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_1",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_1_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_1",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_2_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_2_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_2_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_2_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_2_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_2",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_2_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_2",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_3",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_3_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_3",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_3_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_3",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_3_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_3",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_3_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_3_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_3",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_3_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_3",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_4",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_4_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_4",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_4_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_4",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_4_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_4",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_4_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_4_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_4",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_4_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_4",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_5_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_5_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_5_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_5_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_5_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_5",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_5_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_5",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_6",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_6_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_6",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_6_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_6",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_6_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_6",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_6_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_6_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_6",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_6_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_6",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_7",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_7_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_7",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_7_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_7",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_7_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_7",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_7_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_7_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_7",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_7_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_7",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_8",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_8_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_8",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_8_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_8",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_8_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_8",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_8_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_8_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_8",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_8_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_8",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_9",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_9_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_9",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_9_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_9",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_9_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_9",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_9_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_9_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_9",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_9_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_9",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_10_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_10_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_10_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_10_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_10_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_10",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_10_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_10",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_11",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_11_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_11",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_11_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_11",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_11_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_11",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_11_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_11_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_11",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_11_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_11",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_12",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_12_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_12",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_12_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_12",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_12_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_12",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_12_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_12_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_12",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_12_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_12",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_13",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_13_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_13",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_13_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_13",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_13_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_13",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_13_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_13_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_13",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_13_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_13",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_14",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_14_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_14",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_14_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_14",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_14_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_14",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_14_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_14_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_14",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_14_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_14",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_15_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_15_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_15_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_15_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_15_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_15",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_15_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_15",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_16",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_16_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_16",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_16_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_16",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_16_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_16",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_16_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_16_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_16",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_16_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_16",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_17",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_17_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_17",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_17_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_17",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_17_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_17",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_17_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_17_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_17",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_17_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_17",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_18",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_18_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_18",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_18_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_18",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_18_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_18",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_18_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_18_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_18",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_18_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_18",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_19",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_19_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_19",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_19_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_19",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_19_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_19",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_19_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_19_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_19",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_19_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_19",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_20_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_20_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_20_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_20_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_20_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_20",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_20_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_20",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_21",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_21_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_21",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_21_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_21",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_21_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_21",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_21_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_21_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_21",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_21_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_21",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_22",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_22_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_22",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_22_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_22",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_22_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_22",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_22_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_22_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_22",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_22_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_22",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_23",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_23_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_23",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_23_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_23",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_23_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_23",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_23_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_23_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_23",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_23_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_23",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_24",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_24_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_24",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_24_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_24",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_24_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_24",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_24_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_24_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_24",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_24_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_24",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_25_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_25_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_25_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_25_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_25_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_25",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_25_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_25",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_26",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_26_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_26",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_26_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_26",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_26_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_26",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_26_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_26_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_26",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_26_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_26",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_27",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_27_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_27",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_27_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_27",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_27_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_27",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_27_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_27_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_27",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_27_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_27",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_28",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_28_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_28",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_28_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_28",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_28_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_28",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_28_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_28_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_28",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_28_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_28",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_29",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_29_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_29",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_29_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_29",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_29_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_29",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_29_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_29_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_29",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_29_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_29",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_30_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_30_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_30_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_30_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_30_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_30",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_30_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_30",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_31",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_31_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_31",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_31_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_31",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_31_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_31",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_31_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_31_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_31",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_31_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_31",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_32",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_32_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_32",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_32_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_32",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_32_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_32",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_32_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_32_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_32",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_32_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_32",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_33",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_33_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_33",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_33_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_33",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_33_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_33",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_33_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_33_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_33",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_33_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_33",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_34",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_34_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_34",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_34_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_34",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_34_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_34",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_34_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_34_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_34",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_34_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_34",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_35_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_35_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_35_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_35_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_35_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_35",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_35_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_35",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_36",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_36_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_36",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_36_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_36",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_36_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_36",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_36_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_36_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_36",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_36_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_36",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_37",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_37_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_37",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_37_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_37",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_37_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_37",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_37_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_37_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_37",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_37_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_37",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_38",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_38_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_38",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_38_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_38",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_38_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_38",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_38_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_38_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_38",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_38_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_38",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_39",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_39_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_39",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_39_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_39",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_39_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_39",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_39_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_39_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_39",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_39_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_39",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_40_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_40_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_40_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_40_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_40_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_40",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_40_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_40",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_41",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_41_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_41",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_41_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_41",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_41_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_41",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_41_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_41_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_41",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_41_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_41",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_42",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_42_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_42",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_42_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_42",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_42_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_42",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_42_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_42_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_42",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_42_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_42",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_43",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_43_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_43",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_43_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_43",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_43_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_43",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_43_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_43_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_43",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_43_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_43",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_44",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_44_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_44",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_44_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_44",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_44_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_44",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_44_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_44_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_44",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_44_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_44",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_45_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_45_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_45_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_45_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_45_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_45",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_45_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_45",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_46",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_46_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_46",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_46_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_46",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_46_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_46",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_46_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_46_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_46",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_46_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_46",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_47",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_47_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_47",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_47_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_47",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_47_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_47",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_47_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_47_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_47",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_47_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_47",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_48",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_48_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_48",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_48_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_48",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_48_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_48",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_48_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_48_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_48",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_48_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_48",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_49",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_49_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_49",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_49_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_49",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_49_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_49",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_49_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_49_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_49",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_49_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_49",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_50",
+            "output object parameter": "hvac_load",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_50_agent",
+            "input object parameter": "HVAC power"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_50",
+            "output object parameter": "system_mode",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_50_agent",
+            "input object parameter": "HVAC state"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_50",
+            "output object parameter": "cooling_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_50_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_50",
+            "output object parameter": "heating_setpoint",
+            "input simulator": "hvac_agents",
+            "input object name": "F1_H_50_agent",
+            "input object parameter": "thermostat setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_50_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_50",
+            "input object parameter": "cooling_setpoint"
+        },
+        {
+            "output simulator": "hvac_agents",
+            "output object name": "F1_H_50_agent",
+            "output object parameter": "thermostat setpoint",
+            "input simulator": "gld",
+            "input object name": "F1_H_50",
+            "input object parameter": "heating_setpoint"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_2_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_2_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_2_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_2_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_2_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_5_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_5_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_5_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_5_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_5_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_10_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_10_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_10_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_10_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_10_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_15_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_15_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_15_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_15_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_15_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_20_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_20_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_20_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_20_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_20_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_25_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_25_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_25_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_25_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_25_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_30_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_30_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_30_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_30_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_30_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_35_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_35_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_35_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_35_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_35_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_40_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_40_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_40_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_40_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_40_batt_inverter",
+            "input object parameter": "P_Out"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45_batt",
+            "output object parameter": "state_of_charge",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_45_batt_agent",
+            "input object parameter": "state of charge"
+        },
+        {
+            "output simulator": "gld",
+            "output object name": "F1_H_45_batt_inverter",
+            "output object parameter": "P_Out",
+            "input simulator": "battery_agents",
+            "input object name": "F1_H_45_batt_agent",
+            "input object parameter": "battery power"
+        },
+        {
+            "output simulator": "battery_agents",
+            "output object name": "F1_H_45_batt_agent",
+            "output object parameter": "commanded power",
+            "input simulator": "gld",
+            "input object name": "F1_H_45_batt_inverter",
+            "input object parameter": "P_Out"
+        }
+    ]
+}

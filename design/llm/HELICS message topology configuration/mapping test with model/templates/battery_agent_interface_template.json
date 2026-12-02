@@ -1,0 +1,27 @@
+{
+    "federate name": "battery_agents",
+    "inputs": [
+        {
+            "name": "state of charge",
+            "data type": "float",
+            "unit": "%",
+            "description": "State of charge of the battery",
+            "required": true
+        },
+        {
+            "name": "battery power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "actual operating charging (positive) or discharging (negative) power of the battery",
+            "required": true
+        }
+    ],
+    "outputs": [
+        {
+            "name": "commanded power",
+            "data type": "float",
+            "unit": "kW",
+            "description": "Commanded charging (positive) or discharging (negative) power for the battery."
+        }
+    ]
+}

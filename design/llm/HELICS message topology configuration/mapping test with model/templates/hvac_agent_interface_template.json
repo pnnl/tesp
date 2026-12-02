@@ -1,0 +1,34 @@
+{
+    "federate name": "hvac_agents",
+    "outputs": [
+        {
+            "name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat"
+        }
+    ],
+    "inputs": [
+        {
+            "name": "HVAC power",
+            "data type": "double",
+            "unit": "kW",
+            "description": "Power consumption of the HVAC system",
+            "required": false
+        },
+        {
+            "name": "HVAC state",
+            "data type": "string",
+            "unit": "",
+            "description": "Current state of the HVAC system (e.g., ON, OFF)",
+            "required": true
+        },
+        {
+            "name": "thermostat setpoint",
+            "data type": "float",
+            "unit": "°F",
+            "description": "Setpoint for the HVAC thermostat",
+            "required": true
+        }
+    ]
+}
