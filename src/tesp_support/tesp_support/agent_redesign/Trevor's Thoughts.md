@@ -20,3 +20,8 @@ Presumably, these results apply to the next operating period. How is flexibility
 Looking over the HVAC code, this is what the docstring says is happening and it does show a flaw in how flexibility is expressed across multiple periods. Given that the flexibility for period t+1 depends on the actual state of the HVAC in period t, I'm not sure how we actually express flexibility to the bidding functionality. DSO+t didn't attempt to specifically define the functionality and just had the agent solve an optimization problem given the current forecasts (weather, price, occupancy, etc...). The agent held both the preferences (i.e. slider setting), the forecasts, and the device model so it could perform this optimization.
 
 If we want to keep flexibility as a separate data object that can be passed around to support a variety entities forming bids, we need to think through this more.
+
+### Following DA Bid Should Not Be an Operational Goal 
+Though DAM bids are financially binding, they are able to be mitigated in the RTM. Generally the DAM tries to be a good predictor of the RTM price and if the forecasts used to create the DAM bids are accurate, it should be. 
+
+That said, there is no requirement for an entity that bids into the DA market to follow their bid. Deviations from their bid happen all the time due to forecast error and can be handled by selling the unneeded energy in the RTM. We don't model this activity explicitly but handle it in post-processing as an accounting activity. If the customer purchased a different quantity of energy in the RTM than the DAM, the difference in energy is priced at the cleared RTM price and the difference is added or subtracted to the cost of the energy purchased in the DAM (at that day-ahead cleared price).
