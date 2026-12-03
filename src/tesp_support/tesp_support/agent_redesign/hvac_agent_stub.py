@@ -48,11 +48,14 @@ number of bid points; the bid structure is set in ``bid_formulation.BidConfig``.
 Physics are ported from the original DSO+T agent (``dsot/hvac_agent.py``),
 including air infiltration in UA and the original design-capacity formula.
 
+The market cycle (bidding, clearing, DA dispatch) comes from
+``abstractions.DeviceAgent``; this module supplies the HVAC parts.
+
 ---
 Implementation:
 
-from tesp_support.dsot import bid_formulation as bidding
-from tesp_support.dsot import preference_curve as pc
+from tesp_support.agent_redesign import bid_formulation as bidding
+from tesp_support.agent_redesign import preference_curve as pc
 
 definition = HVACDefinition.config(house_config, hvac_config)
 bidder = bidding.PreferenceBidder(
@@ -60,13 +63,14 @@ bidder = bidding.PreferenceBidder(
     bidding.BidConfig.from_config(hvac_config))          # BidConfig sets the number of bid points
 stub = PhysicsStubHVACObserver(definition, weather, house, start_time,
                                initial_air_temp=76.0, substep=dt.timedelta(seconds=10))
-agent = HVACAgentStub("house_1", definition, stub, bidder=bidder)
+agent = HVACAgentStub("house_1", definition, stub, bidder=bidder,
+                      forecasts=ForecastBundle(weather=weather, house=house))
 
 t = start_time
 for _ in range(24):
-    agent.formulate_bid_da(t, weather, house, price_forecast_at(t))     # your 48-h forecast
+    agent.formulate_bid_da(t, price_forecast_at(t))                     # your 48-h forecast
     for _ in range(12):
-        bid = agent.formulate_bid_rt(t, weather, house)
+        bid = agent.formulate_bid_rt(t)
         command = agent.clear_rt(clear_rt_market(t, bid))                # your RT clearing
         t += dt.timedelta(minutes=5)
 
@@ -86,17 +90,36 @@ Solar flux - [Btu/(h*sqft)]
 import datetime as dt
 import logging
 import math
-from abc import ABC, abstractmethod
-from collections.abc import Sequence
-from dataclasses import dataclass, field, fields, replace
+from abc import abstractmethod
+from dataclasses import dataclass, field, fields
 from enum import Enum
-from typing import Any, Protocol
+from typing import Any
 
 import numpy as np
 from scipy.linalg import expm
 
 from tesp_support.api.parse_helpers import parse_number
+from tesp_support.agent_redesign import abstractions
 from tesp_support.agent_redesign import bid_formulation as bidding
+# Shared types; MarketHorizon, ObservationMode, WeatherForecast and
+# ForecastBundle are also imported from here by callers of this module.
+from tesp_support.agent_redesign.abstractions import (
+    Actuator,
+    AmenityPoint,
+    Controller,
+    DeviceAgent,
+    DeviceFlexibility,
+    FlexibilityModel,
+    ForecastBundle,
+    GridLABDConnection,
+    GridLABDWriter,
+    MarketHorizon,
+    ObservationMode,
+    Observer,
+    StepForecast,
+    WeatherForecast,
+    scaled_definition,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -143,12 +166,6 @@ class HeatingFuel(Enum):
         return cls(value)
 
 
-class ObservationMode(Enum):
-    GRIDLABD = "gridlabd"
-    PHYSICS_STUB = "physics_stub"
-    STATISTICAL_STUB = "statistical_stub"
-
-
 # ---------------------------------------------------------------------------
 # Task 1 output: observation
 # ---------------------------------------------------------------------------
@@ -185,6 +202,11 @@ class HVACObservation:
     mass_temp: float | None = None
     source: ObservationMode = ObservationMode.GRIDLABD
     uncertainty: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def power_kw(self) -> float:
+        """Real power consumption [kW] (hvac_kw under its device-agnostic name)."""
+        return self.hvac_kw
 
 
 # ---------------------------------------------------------------------------
@@ -496,87 +518,10 @@ class ThermostatSchedule:
 
 
 # ---------------------------------------------------------------------------
-# Exogenous inputs: weather and house forecasts
+# Exogenous inputs: house forecast (WeatherForecast is in abstractions)
 # WeatherForecast and HouseForecast must cover 48 hours from t every time
 # formulate_bid_da runs, or mean_over will raise an error.
 # ---------------------------------------------------------------------------
-
-class _StepForecast:
-    """Shared behavior for step-wise forecasts.
-
-    Value i of each series is the average over
-    [start + i * step, start + (i + 1) * step).
-    """
-    _series: tuple[str, ...] = ()
-    _point_type: type = object
-
-    def _validate(self) -> None:
-        if self.step <= dt.timedelta(0):
-            raise ValueError(f"{type(self).__name__}: step must be positive")
-        lengths = {name: len(getattr(self, name)) for name in self._series}
-        if len(set(lengths.values())) != 1 or 0 in lengths.values():
-            raise ValueError(f"{type(self).__name__}: series must be non-empty and "
-                             f"equal length, got {lengths}")
-
-    @property
-    def end(self) -> dt.datetime:
-        return self.start + self.step * len(getattr(self, self._series[0]))
-
-    def at(self, time: dt.datetime):
-        """Returns the forecast values for the step containing a time."""
-        if not self.start <= time < self.end:
-            raise ValueError(f"{type(self).__name__}: {time} is outside forecast "
-                             f"coverage [{self.start}, {self.end})")
-        i = (time - self.start) // self.step
-        return self._point_type(**{name: getattr(self, name)[i] for name in self._series})
-
-    def mean_over(self, t0: dt.datetime, t1: dt.datetime):
-        """Returns time-weighted average forecast values over [t0, t1)."""
-        if not (self.start <= t0 < t1 <= self.end):
-            raise ValueError(f"{type(self).__name__}: interval [{t0}, {t1}) is outside "
-                             f"forecast coverage [{self.start}, {self.end})")
-        weights = []
-        i = (t0 - self.start) // self.step
-        while self.start + i * self.step < t1:
-            seg_start = max(t0, self.start + i * self.step)
-            seg_end = min(t1, self.start + (i + 1) * self.step)
-            weights.append((i, (seg_end - seg_start) / (t1 - t0)))
-            i += 1
-        return self._point_type(**{
-            name: sum(w * getattr(self, name)[i] for i, w in weights)
-            for name in self._series})
-
-
-@dataclass
-class WeatherPoint:
-    outdoor_air_temp: float
-    humidity: float
-    solar_flux: float
-
-
-@dataclass
-class WeatherForecast(_StepForecast):
-    """Weather over the forecast horizon, shared by all devices at a location.
-
-    Attributes:
-        start: Time of the first forecast step.
-        step: Forecast step length (e.g. one hour).
-        outdoor_air_temp: Outdoor air temperature [F].
-        humidity: Outdoor relative humidity as a fraction [0-1].
-        solar_flux: Average incident solar radiation on the house
-            [Btu/(h*sqft)], equivalent to GridLAB-D's incident_solar_radiation.
-    """
-    start: dt.datetime
-    step: dt.timedelta
-    outdoor_air_temp: list[float]
-    humidity: list[float]
-    solar_flux: list[float]
-    _series = ("outdoor_air_temp", "humidity", "solar_flux")
-    _point_type = WeatherPoint
-
-    def __post_init__(self):
-        self._validate()
-
 
 @dataclass
 class HousePoint:
@@ -586,7 +531,7 @@ class HousePoint:
 
 
 @dataclass
-class HouseForecast(_StepForecast):
+class HouseForecast(StepForecast):
     """House conditions over the forecast horizon, specific to one house.
 
     Attributes:
@@ -624,26 +569,6 @@ class HouseForecast(_StepForecast):
                    internal_gain=list(internal_gain),
                    cooling_setpoint=[cool for cool, _ in setpoints],
                    heating_setpoint=[heat for _, heat in setpoints])
-
-
-@dataclass(frozen=True)
-class MarketHorizon:
-    """Sequence of market intervals for which flexibility is defined."""
-    start: dt.datetime
-    interval: dt.timedelta
-    n_intervals: int
-
-    @classmethod
-    def day_ahead(cls, start: dt.datetime, hours: int = 48) -> 'MarketHorizon':
-        return cls(start, dt.timedelta(hours=1), hours)
-
-    @classmethod
-    def real_time(cls, start: dt.datetime, minutes: int = 5) -> 'MarketHorizon':
-        return cls(start, dt.timedelta(minutes=minutes), 1)
-
-    def intervals(self) -> list[tuple[dt.datetime, dt.datetime]]:
-        return [(self.start + i * self.interval, self.start + (i + 1) * self.interval)
-                for i in range(self.n_intervals)]
 
 
 # ---------------------------------------------------------------------------
@@ -858,7 +783,7 @@ def comfort_bands(cooling_setpoint: float,
             HVACMode.HEATING: ComfortBand(heat, heat_lower, heat_upper)}
 
 
-class AmenityMetric(ABC):
+class AmenityMetric(abstractions.AmenityMetric):
     """Maps an indoor temperature trajectory to an amenity value.
 
     Subclass to define a custom metric for a research design. Both methods
@@ -871,8 +796,6 @@ class AmenityMetric(ABC):
     to be an interval, ``violation`` should be convex in the power level; the
     built-in metrics are, because temperatures are affine in power.
     """
-    name: str = ""
-    unit: str = ""
 
     def __init__(self, tolerance: float = 0.0):
         self.tolerance = tolerance
@@ -919,24 +842,12 @@ AMENITY_METRICS = {metric.name: metric for metric in (EndOfIntervalDeviation, De
 
 
 def resolve_amenity_metric(metric: str | AmenityMetric) -> AmenityMetric:
-    if isinstance(metric, AmenityMetric):
-        return metric
-    if metric in AMENITY_METRICS:
-        return AMENITY_METRICS[metric]()
-    raise ValueError(f"Unknown amenity metric '{metric}'; choose one of "
-                     f"{sorted(AMENITY_METRICS)} or pass an AmenityMetric instance")
+    return abstractions.resolve_amenity_metric(metric, AMENITY_METRICS, AmenityMetric)
 
 
 # ---------------------------------------------------------------------------
 # Task 2 output: flexibility
 # ---------------------------------------------------------------------------
-
-@dataclass
-class AmenityPoint:
-    """One feasible power level and its amenity value."""
-    q_kw: float
-    amenity: float
-
 
 @dataclass(frozen=True, eq=False)
 class IntervalResponse:
@@ -979,7 +890,7 @@ class IntervalResponse:
 
 
 @dataclass
-class IntervalFlexibility:
+class IntervalFlexibility(abstractions.IntervalFlexibility):
     """Flexibility of the HVAC system over one market interval.
 
     Attributes:
@@ -1025,56 +936,18 @@ class IntervalFlexibility:
         return (self.mode != HVACMode.OFF and self.q_capacity_kw > 0.0
                 and self.q_max_kw - self.q_min_kw > tol)
 
-    def amenity_at(self, q_kw: float) -> float:
-        """Amenity at any power level, interpolated from the amenity map.
-        Exact for end_of_interval_deviation (linear in power); approximate
-        for other metrics."""
-        return float(np.interp(q_kw, [p.q_kw for p in self.amenity_map],
-                               [p.amenity for p in self.amenity_map]))
 
-
-@dataclass
-class HVACFlexibility:
-    """Flexibility of the HVAC system over a market horizon."""
-    observation: HVACObservation
-    horizon: MarketHorizon
-    amenity_metric: str
-    amenity_unit: str
-    intervals: list[IntervalFlexibility]
-
-    @property
-    def q_min_kw(self) -> list[float]:
-        return [i.q_min_kw for i in self.intervals]
-
-    @property
-    def q_max_kw(self) -> list[float]:
-        return [i.q_max_kw for i in self.intervals]
-
-    @property
-    def q_baseline_kw(self) -> list[float]:
-        return [i.q_baseline_kw for i in self.intervals]
-
-    def interval_at(self, time: dt.datetime) -> IntervalFlexibility:
-        for interval in self.intervals:
-            if interval.start <= time < interval.end:
-                return interval
-        raise ValueError(f"{time} is outside the flexibility horizon")
-
-    def market_flexibility(self, tol: float = 1e-9) -> list[bidding.Flexibility]:
-        """Device-agnostic view of this flexibility for preference and bid
-        formulation. Intervals with no electric equipment (OFF, gas) or an
-        empty range are marked non-transactive."""
-        return [bidding.Flexibility(q_min=i.q_min_kw, q_max=i.q_max_kw, q_base=i.q_baseline_kw,
-                                    transactive=i.is_transactive(tol),
-                                    q_capacity=i.q_capacity_kw, start=i.start, end=i.end)
-                for i in self.intervals]
+class HVACFlexibility(DeviceFlexibility[HVACObservation, IntervalFlexibility]):
+    """Flexibility of the HVAC system over a market horizon. Amenity maps are
+    exact for end_of_interval_deviation (linear in power) and interpolated
+    for other metrics."""
 
 
 # ---------------------------------------------------------------------------
 # Task 2: define flexibility
 # ---------------------------------------------------------------------------
 
-class HVACFlexibilityModel:
+class HVACFlexibilityModel(FlexibilityModel[HVACObservation, HVACDefinition, HVACFlexibility]):
     """Defines HVAC flexibility over a market horizon from an observation.
 
     For each interval, the model:
@@ -1125,21 +998,21 @@ class HVACFlexibilityModel:
     def define_flexibility(self,
                            observation: HVACObservation,
                            definition: HVACDefinition,
-                           weather: WeatherForecast,
-                           house: HouseForecast,
-                           horizon: MarketHorizon) -> HVACFlexibility:
+                           horizon: MarketHorizon,
+                           forecasts: ForecastBundle) -> HVACFlexibility:
         """Defines flexibility for every interval of the horizon.
 
         Args:
             observation (HVACObservation): Current state from an observer.
             definition (HVACDefinition): Fixed device definition.
-            weather (WeatherForecast): Weather covering the horizon.
-            house (HouseForecast): House conditions covering the horizon.
             horizon (MarketHorizon): Market intervals to define flexibility for.
+            forecasts (ForecastBundle): ``weather`` (WeatherForecast) and
+                ``house`` (HouseForecast), both covering the horizon.
 
         Returns:
             HVACFlexibility: one IntervalFlexibility per market interval
         """
+        weather, house = forecasts.require("weather"), forecasts.require("house")
         etp = ETPModel(definition)
         n_substeps = max(1, round(horizon.interval / self.substep))
         dt_h = horizon.interval.total_seconds() / 3600.0 / n_substeps
@@ -1360,7 +1233,7 @@ class HVACSetpointCommand:
     method: SetpointMethod
 
 
-class HVACSetpointController:
+class HVACSetpointController(Controller[IntervalFlexibility, HVACSetpointCommand]):
     """Converts a cleared quantity into thermostat setpoints.
 
     The cleared quantity is the average HVAC power over the interval. The
@@ -1409,7 +1282,7 @@ class HVACSetpointController:
         self.tolerance = tolerance
         self._etp = ETPModel(definition)
 
-    def setpoints(self, interval: IntervalFlexibility, cleared_kw: float) -> HVACSetpointCommand:
+    def command(self, interval: IntervalFlexibility, cleared_kw: float) -> HVACSetpointCommand:
         """Returns the setpoints that realize a cleared quantity in an interval."""
         resp = interval.response
         if resp is None:
@@ -1433,6 +1306,19 @@ class HVACSetpointController:
                                    cleared_kw=float(cleared_kw), expected_kw=float(expected_kw),
                                    expected_end_temp=float(end_temp), override=True,
                                    method=self.method)
+
+    def customer_command(self, interval: IntervalFlexibility,
+                         cleared_kw: float | None = None) -> HVACSetpointCommand:
+        """The customer setpoints for the interval, unchanged (no override)."""
+        resp = interval.response
+        if resp is None:
+            raise ValueError("interval has no response; it was not produced by HVACFlexibilityModel")
+        return HVACSetpointCommand(interval.start, interval.end, interval.mode,
+                                   resp.cooling_setpoint, resp.heating_setpoint,
+                                   cleared_kw=float(interval.q_baseline_kw if cleared_kw is None else cleared_kw),
+                                   expected_kw=interval.q_baseline_kw,
+                                   expected_end_temp=interval.baseline_end_temp,
+                                   override=False, method=self.method)
 
     def _end_temperature(self, resp: IntervalResponse, mode: HVACMode, q: float) -> tuple[float, float, float]:
         lo, hi = self.setpoint_limits[mode]
@@ -1499,38 +1385,16 @@ class HVACSetpointController:
         return max(resp.cooling_setpoint, setpoint + separation), setpoint
 
 
-class HVACActuator(ABC):
+class HVACActuator(Actuator[HVACSetpointCommand]):
     """Writes thermostat setpoints to a device."""
-
-    @abstractmethod
-    def apply(self, command: HVACSetpointCommand) -> None:
-        """Writes the command's cooling and heating setpoints."""
 
 
 # ---------------------------------------------------------------------------
 # Task 1: observers (and actuators)
 # ---------------------------------------------------------------------------
 
-class HVACObserver(ABC):
+class HVACObserver(Observer[HVACObservation]):
     """Produces HVACObservations from some source of device state."""
-    source: ObservationMode
-
-    @abstractmethod
-    def observe(self, sim_time: dt.datetime) -> HVACObservation:
-        """Returns the device state at the simulation time."""
-
-
-class GridLABDConnection(Protocol):
-    """Co-simulation connection (HELICS, FNCS, or direct API adapter).
-
-    Keys use the TESP "object#property" convention.
-    """
-    def get_value(self, key: str) -> Any: ...
-
-
-class GridLABDWriter(Protocol):
-    """Co-simulation connection that can write GridLAB-D properties."""
-    def set_value(self, key: str, value: Any) -> None: ...
 
 
 class GridLABDHVACObserver(HVACObserver):
@@ -1694,13 +1558,7 @@ class PhysicsStubHVACObserver(HVACObserver, HVACActuator):
                  substep: dt.timedelta = dt.timedelta(minutes=1),
                  parameter_scaling: dict[str, float] | None = None,
                  hold_commands: bool = False):
-        scaled = {}
-        for name, factor in (parameter_scaling or {}).items():
-            value = getattr(definition, name)  # raises AttributeError for unknown names
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise TypeError(f"Cannot scale non-numeric HVACDefinition field '{name}'")
-            scaled[name] = value * factor
-        self.definition = replace(definition, **scaled)
+        self.definition = scaled_definition(definition, parameter_scaling)
         self.weather = weather
         self.house = house
         self.substep = substep
@@ -1811,31 +1669,16 @@ class StatisticalStubHVACObserver(HVACObserver):
 # Agent
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
-class ClearedInterval:
-    """Day-ahead cleared quantity for one interval."""
-    start: dt.datetime
-    end: dt.datetime
-    cleared_kw: float
-
-
-class HVACAgentStub:
+class HVACAgentStub(DeviceAgent[HVACDefinition, HVACObservation, HVACFlexibility, HVACSetpointCommand]):
     """HVAC agent: Observe (Task 1), Define Flexibility (Task 2), and control.
 
-    Customer preference and bid formulation are device-agnostic and done by a
-    bidding.PreferenceBidder; this agent only passes it market_flexibility().
-    After clearing, the agent converts the cleared quantity (average HVAC kW
-    over the interval) into thermostat setpoints with an HVACSetpointController
-    and writes them through an HVACActuator.
+    The market cycle comes from abstractions.DeviceAgent. After clearing, the
+    agent converts the cleared quantity (average HVAC kW over the interval)
+    into thermostat setpoints with an HVACSetpointController and writes them
+    through an HVACActuator.
 
-    Market cycles:
-        Real-time:      formulate_bid_rt() -> clear_rt(price), every interval.
-        Day-ahead only: formulate_bid_da() hourly -> clear_da(prices) when the
-                        DA market clears -> dispatch_da() every control step.
-        Quantity-only:  apply_cleared_quantity(interval, kW) directly.
-
-    The agent places no limit on the number of bid points: cleared bids are
-    read only through quantity_at().
+    Flexibility needs ``weather`` and ``house`` forecasts: pass a
+    ForecastBundle as ``forecasts`` here, or to each call.
 
     Args:
         name (str): Agent name.
@@ -1848,6 +1691,7 @@ class HVACAgentStub:
             thermostat-simulation method.
         actuator (HVACActuator, optional): Defaults to the observer if it can
             act (PhysicsStubHVACObserver). Required to apply commands.
+        forecasts (ForecastBundle, optional): Default weather and house forecasts.
     """
 
     def __init__(self,
@@ -1857,187 +1701,9 @@ class HVACAgentStub:
                  flexibility_model: HVACFlexibilityModel | None = None,
                  bidder: bidding.PreferenceBidder | None = None,
                  controller: HVACSetpointController | None = None,
-                 actuator: HVACActuator | None = None):
-        self.name = name
-        self.definition = definition
-        self.observer = observer
-        self.flexibility_model = flexibility_model or HVACFlexibilityModel()
-        self.bidder = bidder
-        self.controller = controller or HVACSetpointController(definition)
-        if actuator is None and isinstance(observer, HVACActuator):
-            actuator = observer
-        self.actuator = actuator
-
-        self.observation: HVACObservation | None = None
-        self.flexibility: HVACFlexibility | None = None   # latest, any horizon
-        self.da_flexibility: HVACFlexibility | None = None
-        self.da_bids: list[bidding.Bid] | None = None
-        self.da_schedule: list[ClearedInterval] = []
-        self.rt_flexibility: HVACFlexibility | None = None
-        self.rt_bid: bidding.Bid | None = None
-        self.last_command: HVACSetpointCommand | None = None
-
-    # ---- Observe -----------------------------------------------------------
-    def observe(self, sim_time: dt.datetime) -> HVACObservation:
-        """Observe: retrieves the current device state."""
-        self.observation = self.observer.observe(sim_time)
-        return self.observation
-
-    # ---- Define Flexibility  -------------------------------------------------
-    def define_flexibility(self,
-                           weather: WeatherForecast,
-                           house: HouseForecast,
-                           horizon: MarketHorizon) -> HVACFlexibility:
-        """Define Flexibility: based on the latest observation."""
-        if self.observation is None:
-            raise RuntimeError(f"{self.name}: observe() must be called before define_flexibility()")
-        self.flexibility = self.flexibility_model.define_flexibility(
-            self.observation, self.definition, weather, house, horizon)
-        return self.flexibility
-
-    def update(self,
-               sim_time: dt.datetime,
-               weather: WeatherForecast,
-               house: HouseForecast,
-               horizon: MarketHorizon | None = None) -> HVACFlexibility:
-        """Observes, then defines flexibility over the horizon (default: the
-        48-hour day-ahead horizon starting at sim_time)."""
-        self.observe(sim_time)
-        return self.define_flexibility(weather, house, horizon or MarketHorizon.day_ahead(sim_time))
-
-    # ---- Bidding (hand-off to preference_curve + bid_formulation) --------
-    def formulate_bid_da(self,
-                         sim_time: dt.datetime,
-                         weather: WeatherForecast,
-                         house: HouseForecast,
-                         price_forecast: Sequence[float],
-                         hours: int = 48) -> list[bidding.Bid]:
-        """Tasks 1-2 over the day-ahead horizon, then the bidder. One bid per
-        hour. Does not change the cleared DA schedule."""
-        flexibility = self.update(sim_time, weather, house, MarketHorizon.day_ahead(sim_time, hours))
-        self.da_flexibility = flexibility
-        self.da_bids = self._require_bidder().bid_da(flexibility.market_flexibility(), price_forecast)
-        return self.da_bids
-
-    def formulate_bid_rt(self,
-                         sim_time: dt.datetime,
-                         weather: WeatherForecast,
-                         house: HouseForecast,
-                         minutes: int = 5,
-                         price_forecast: Sequence[float] | None = None) -> bidding.Bid:
-        """Tasks 1-2 over one real-time interval, then the bidder."""
-        flexibility = self.update(sim_time, weather, house, MarketHorizon.real_time(sim_time, minutes))
-        self.rt_flexibility = flexibility
-        self.rt_bid = self._require_bidder().bid_rt(flexibility.market_flexibility()[0], price_forecast)
-        return self.rt_bid
-
-    @staticmethod
-    def quantity_at(bid: bidding.Bid, price: float) -> float:
-        """Cleared quantity of a bid at a price [kW]. The only place the agent
-        reads a bid; works for any number of bid points."""
-        return bidding.bid_to_quantity(bid, price)
-
-    def bid_amenity(self, bid: bidding.Bid, interval: IntervalFlexibility) -> list[float]:
-        """Amenity value at each point of a bid (any number of points)."""
-        return [interval.amenity_at(point[bidding.Q]) for point in bid]
-
-    # ---- Clearing -> setpoints --------------------------------------------
-    def clear_rt(self, price: float, apply: bool = True) -> HVACSetpointCommand:
-        """Real-time clearing: price -> cleared kW -> setpoints for this interval."""
-        if self.rt_bid is None or self.rt_flexibility is None:
-            raise RuntimeError(f"{self.name}: formulate_bid_rt() must be called before clear_rt()")
-        cleared_kw = self.quantity_at(self.rt_bid, price)
-        return self.apply_cleared_quantity(self.rt_flexibility.intervals[0], cleared_kw, apply=apply)
-
-    def clear_da(self, prices: Sequence[float]) -> list[ClearedInterval]:
-        """Day-ahead clearing: one cleared price per DA interval -> cleared
-        schedule. Replaces any earlier schedule. Nothing is applied until
-        dispatch_da()."""
-        if self.da_bids is None or self.da_flexibility is None:
-            raise RuntimeError(f"{self.name}: formulate_bid_da() must be called before clear_da()")
-        if len(prices) != len(self.da_bids):
-            raise ValueError(f"{self.name}: {len(prices)} prices for {len(self.da_bids)} DA bids")
-        self.da_schedule = [ClearedInterval(iv.start, iv.end, self.quantity_at(bid, p))
-                            for iv, bid, p in zip(self.da_flexibility.intervals, self.da_bids, prices)]
-        return self.da_schedule
-
-    def dispatch_da(self,
-                    sim_time: dt.datetime,
-                    weather: WeatherForecast,
-                    house: HouseForecast,
-                    control_interval: dt.timedelta | None = None,
-                    apply: bool = True) -> HVACSetpointCommand:
-        """Applies the cleared DA quantity for the hour containing sim_time.
-
-        Re-observes the house and redefines flexibility from the current state
-        over the next control_interval (default: the rest of the DA hour), so
-        the setpoint uses fresh state instead of the DA assumption that every
-        earlier hour ran at baseline. The cleared hourly average power is the
-        target for each control interval.
-        """
-        entry = next((c for c in self.da_schedule if c.start <= sim_time < c.end), None)
-        if entry is None:
-            raise RuntimeError(f"{self.name}: no cleared DA quantity covers {sim_time}")
-        remaining = entry.end - sim_time
-        length = remaining if control_interval is None else min(control_interval, remaining)
-        self.observe(sim_time)
-        flexibility = self.define_flexibility(weather, house, MarketHorizon(sim_time, length, 1))
-        return self.apply_cleared_quantity(flexibility.intervals[0], entry.cleared_kw, apply=apply)
-
-    def apply_cleared_quantity(self,
-                               interval: IntervalFlexibility,
-                               cleared_kw: float,
-                               apply: bool = True) -> HVACSetpointCommand:
-        """Converts a cleared quantity into setpoints and (optionally) writes
-        them. Intervals with no electric flexibility get the customer setpoints."""
-        if interval.is_transactive():
-            command = self.controller.setpoints(interval, cleared_kw)
-        else:
-            command = self._customer_command(interval, cleared_kw)
-            if abs(cleared_kw - interval.q_baseline_kw) > 1e-6:
-                logger.warning("%s: cleared %.3f kW in a non-transactive interval (baseline %.3f kW); "
-                               "applying customer setpoints", self.name, cleared_kw, interval.q_baseline_kw)
-        if apply:
-            if self.actuator is None:
-                raise RuntimeError(f"{self.name}: no actuator configured; pass apply=False to only "
-                                   f"compute the command")
-            self.actuator.apply(command)
-        self.last_command = command
-        return command
-
-    def release(self, apply: bool = True) -> HVACSetpointCommand:
-        """Returns the thermostat to the customer setpoints of the latest
-        flexibility interval (e.g. when leaving the market)."""
-        if self.flexibility is None:
-            raise RuntimeError(f"{self.name}: define_flexibility() must be called before release()")
-        interval = self.flexibility.intervals[0]
-        command = self._customer_command(interval, interval.q_baseline_kw)
-        if apply:
-            if self.actuator is None:
-                raise RuntimeError(f"{self.name}: no actuator configured")
-            self.actuator.apply(command)
-        self.last_command = command
-        return command
-
-    def cleared_quantity(self, price: float, interval: int = 0) -> float:
-        """Average power the customer accepts at a cleared price for the
-        bidder's latest bids [kW]."""
-        return self._require_bidder().cleared_quantity(price, interval)
-
-    # ---- helpers ----------------------------------------------------------
-    def _customer_command(self, interval: IntervalFlexibility, cleared_kw: float) -> HVACSetpointCommand:
-        resp = interval.response
-        if resp is None:
-            raise ValueError(f"{self.name}: interval has no response; it was not produced by "
-                             f"HVACFlexibilityModel")
-        return HVACSetpointCommand(interval.start, interval.end, interval.mode,
-                                   resp.cooling_setpoint, resp.heating_setpoint,
-                                   cleared_kw=float(cleared_kw),
-                                   expected_kw=interval.q_baseline_kw,
-                                   expected_end_temp=interval.baseline_end_temp,
-                                   override=False, method=self.controller.method)
-
-    def _require_bidder(self) -> bidding.PreferenceBidder:
-        if self.bidder is None:
-            raise RuntimeError(f"{self.name}: no bidder configured")
-        return self.bidder
+                 actuator: HVACActuator | None = None,
+                 forecasts: ForecastBundle | None = None):
+        super().__init__(name, definition, observer,
+                         flexibility_model or HVACFlexibilityModel(),
+                         controller or HVACSetpointController(definition),
+                         bidder=bidder, actuator=actuator, forecasts=forecasts)

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Battelle Memorial Institute
 # See LICENSE file at https://github.com/pnnl/tesp
-# file: dmo.py
+# file: mo.py
 """Distribution Market Operator (MO) for the redesigned DSO.
 
 The market operator is responsible for implementing and running the retail market

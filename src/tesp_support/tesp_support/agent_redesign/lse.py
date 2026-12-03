@@ -85,8 +85,8 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 import numpy as np
 
-from tesp_support.tesp_support.agent_redesign.mo import ClearingType, DemandCurve, SupplyCurve, clear_curves
-from tesp_support.tesp_support.agent_redesign.do import DistributionSystemOperator
+from tesp_support.agent_redesign.mo import ClearingType, DemandCurve, SupplyCurve, clear_curves
+from tesp_support.agent_redesign.do import DistributionSystemOperator
 
 __all__ = [
     "Tariff", "WholesalePriceForecaster", "TrialClearing", "InflexibleLoadEstimator",
@@ -498,6 +498,15 @@ class LoadServingEntity:
             self.trial_da.append(self.forecaster.trial_clear(
                 demand.with_prices(self.tariff.wholesale(demand.prices)), t.weekday(), t.hour, capacity_kw))
         return self.trial_da
+
+    def retail_price_estimate(self, start: dt.datetime, hours: int, quantity_kw: float) -> List[float]:
+        """Retail energy price for each hour from ``start`` at a fixed load
+        [$/kWh]: the tariff on the wholesale price forecast (or the TOU price).
+        A price forecast for agents before any DA market has cleared."""
+        times = [start + dt.timedelta(hours=i) for i in range(hours)]
+        if self.rate == "TOU":
+            return [float(self.tou_price(t)) for t in times]
+        return [float(self.tariff.retail(self.forecaster.price(quantity_kw, t.weekday(), t.hour))) for t in times]
 
     # ---- LSE -> MO ---------------------------------------------------------
     def supply_curve(self, wholesale_price: float, do: DistributionSystemOperator,

@@ -431,6 +431,11 @@ class DistributionSystemOperator:
         """Mean of the rolling substation-load window [kW] (modeled scale)."""
         return float(np.mean(self._load_history)) if self._load_history else 0.0
 
+    @property
+    def load_sample_count(self) -> int:
+        """Number of samples in the rolling substation-load window."""
+        return len(self._load_history)
+
     # ---- meters ------------------------------------------------------------
     def register_meter(self, meter_id: str, participating: bool = False) -> Meter:
         """Adds a billing meter (DSO+T ``site_agent``)."""

@@ -3,29 +3,31 @@
 # file: run_case.py
 """Runs a case written by prepare_case.py.
 
-One DSO is built from the three redesigned entities:
+One DSO (agent_redesign/dso.py) coordinates the three redesigned entities:
 
-- DistributionSystemOperator (DO, agent_redesign/dso.py): meters the houses
+- DistributionSystemOperator (DO, agent_redesign/do.py): meters the houses
   and the substation, owns capacity and the network price adder.
-- DistributionMarketOperator (MO, agent_redesign/dmo.py): runs the retail
+- DistributionMarketOperator (MO, agent_redesign/mo.py): runs the retail
   day-ahead (DA) and real-time (RT) markets.
 - LoadServingEntity (LSE, agent_redesign/lse.py): prices energy from its
   wholesale price forecast, bids the non-participating ("other") load, offers
   the supply curve, forms wholesale bids, and bills customers.
 
 Each house has an HVAC agent and an EV agent, both participating, both
-simulated with their physics stubs. The loop replaces substation.py:
+simulated with their physics stubs, and hosted by the DSO. The loop replaces
+substation.py:
 
-    every hour (DA, 48-hour window):
+    every 5 minutes, first: the DSO meters the previous interval; LSE bills it
+    every hour (DA, 48-hour window): dso.run_da()
         agents formulate DA bids -> MO; LSE bids the other load -> MO
         LSE trial-clears each hour and offers supply curves -> MO clears
         the cleared DA prices become the agents' price forecast
         at 10:00 the LSE forms the next-day wholesale bid
-    every 5 minutes (RT):
+    every 5 minutes (RT): dso.run_rt()
         agents observe their stub device and bid -> MO; LSE bids the other load
         LSE trial-clears and offers a supply curve -> MO clears
+        LSE forms the RT wholesale bid
         agents turn the cleared price into setpoints on their stub device
-        DO meters the previous interval; LSE bills it and forms the RT wholesale bid
 
 There is no wholesale market federate, so the LSE prices energy from its
 own wholesale forecast throughout (DSO+T without AMES).
@@ -38,6 +40,7 @@ import argparse
 import datetime as dt
 import json
 import time
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -45,8 +48,8 @@ import pandas as pd
 
 from tesp_support.agent_redesign import bid_formulation as bidding
 from tesp_support.agent_redesign import preference_curve as pc
-from tesp_support.agent_redesign.dmo import DistributionMarketOperator
-from tesp_support.agent_redesign.dso import DistributionSystemOperator
+from tesp_support.agent_redesign.abstractions import ForecastBundle
+from tesp_support.agent_redesign.dso import DSO
 from tesp_support.agent_redesign.ev_agent_stub import EVAgentStub, EVDefinition, PhysicsStubEVObserver
 from tesp_support.agent_redesign.hvac_agent_stub import (
     KW_TO_BTU_PER_HR,
@@ -57,7 +60,6 @@ from tesp_support.agent_redesign.hvac_agent_stub import (
     ThermostatSchedule,
     WeatherForecast,
 )
-from tesp_support.agent_redesign.lse import LoadServingEntity
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 HOUR = dt.timedelta(hours=1)
@@ -115,7 +117,8 @@ class House:
                                          substep=dt.timedelta(seconds=10))
         self.hvac = HVACAgentStub(f"{self.name}_hvac", hvac_def, self.hvac_stub, bidder=bidding.PreferenceBidder(
             pc.PreferenceParameters.from_config(hvac_cfg, default_k=hvac_def.slider),
-            bidding.BidConfig.from_config(hvac_cfg)))
+            bidding.BidConfig.from_config(hvac_cfg)),
+            forecasts=ForecastBundle(weather=weather, house=self.house_forecast))
 
         # EV agent on a physics stub vehicle
         ev_cfg = cfg["ev"]
@@ -158,22 +161,16 @@ def run_case(case_dir: Path) -> Path:
     hours = int((end - start) / HOUR)
     houses = [House(h, weather, start, hours, rng) for h in cfg["houses"].values()]
 
-    # ---- the three DSO entities
-    do = DistributionSystemOperator.from_dsot_config("Substation_1", dso_cfg, retail_cfg, cfg["site_agent"])
-    mo = DistributionMarketOperator.from_dsot_config("Retail_1", retail_cfg, default_weight=do.population.scale)
-    lse = LoadServingEntity.from_dsot_config("LSE_1", dso_cfg, retail_cfg)
+    # ---- the DSO: DO, MO and LSE, hosting every agent
+    dso = DSO.from_dsot_config("DSO_1", dso_cfg, retail_cfg, cfg["site_agent"], rt_interval=rt)
     for h in houses:
-        mo.register(h.hvac.name, meter_id=h.meter)
-        mo.register(h.ev.name, meter_id=h.meter)
-    window = mo.window_length
-
-    # Before the first DA clearing, agents use the LSE's wholesale forecast at
-    # half of capacity, converted to retail, as their price forecast.
-    initial_forecast = [float(lse.tariff.retail(lse.forecaster.price(0.5 * do.capacity_kw, t.weekday(), t.hour)))
-                        for t in (start + i * HOUR for i in range(window))]
+        dso.add_participant(h.hvac, meter_id=h.meter)
+        dso.add_participant(h.ev, meter_id=h.meter)
+    do, mo, lse = dso.do, dso.mo, dso.lse
+    window = dso.window_length
 
     rt_rows, device_rows, da_rows, da_wholesale = [], [], [], []
-    prev = None          # (rt_row index, device row indices, interval price) of the previous interval
+    prev = None          # (rt_row index, device row indices) of the previous interval
     da_prices: list[float] = []
     t = start
     wall = time.perf_counter()
@@ -181,23 +178,19 @@ def run_case(case_dir: Path) -> Path:
     while t <= end:
         # ---- close the previous RT interval: meter, bill, record actuals
         if prev is not None:
-            row_i, dev_i, price = prev
+            row_i, dev_i = prev
             totals = {"hvac": 0.0, "ev": 0.0, "other": 0.0}
-            energy = {}
+            meter_kw = defaultdict(float)
             for h, di in zip(houses, dev_i):
                 h.hvac_stub.advance_to(t)
                 h.ev_stub.advance_to(t)
                 hvac_kw, ev_kw = h.meter_interval(rt_h)
-                kw = hvac_kw + ev_kw + h.other_kw_now
-                do.read_meter(h.meter, kw, rt_h)
+                meter_kw[h.meter] += hvac_kw + ev_kw + h.other_kw_now
                 device_rows[di].update(hvac_actual_kw=hvac_kw, ev_actual_kw=ev_kw, other_actual_kw=h.other_kw_now)
                 totals["hvac"] += hvac_kw
                 totals["ev"] += ev_kw
                 totals["other"] += h.other_kw_now
-            do.set_substation_load(sum(totals.values()))
-            do.sample_substation_load()
-            energy = do.reset_energy()
-            lse.settle(energy, price)
+            dso.settle_rt(meter_kw, rt_h, substation_kw=sum(totals.values()))
             rt_rows[row_i].update(measured_kw=sum(totals.values()), hvac_actual_kw=totals["hvac"],
                                   ev_actual_kw=totals["ev"], other_actual_kw=totals["other"])
         if t >= end:
@@ -205,50 +198,25 @@ def run_case(case_dir: Path) -> Path:
 
         # ---- DA market at the top of every hour
         if (t - start) % HOUR == dt.timedelta(0):
-            forecast = mo.price_forecast.forecast or initial_forecast
-            mo.open_da(t)
-            for h in houses:
-                mo.submit_bids_da(h.hvac.name, h.hvac.formulate_bid_da(t, weather, h.house_forecast, forecast))
-                mo.submit_bids_da(h.ev.name, h.ev.formulate_bid_da(t, forecast))
             k = int((t - start) / HOUR)
-            other = lse.inflexible.estimate_da(
-                loads={h.name: h.other_forecast_kw[k:k + window] for h in houses},
-                meter_of={h.name: h.meter for h in houses})
-            mo.submit_inflexible_da("other_load", other, weight=do.population.scale)
-            demands = mo.demand_curves_da()
-            lse.trial_clear_da(demands, t, do.capacity_kw)
-            results = mo.clear_da(lse.supply_curves_da(do, t))
-            da_prices = [r.price for r in results]
-            for h in houses:
-                h.hvac.clear_da(da_prices)
-                h.ev.clear_da(da_prices)
-            for i, r in enumerate(results):
+            da = dso.run_da(t, loads={h.name: h.other_forecast_kw[k:k + window] for h in houses},
+                            meter_of={h.name: h.meter for h in houses})
+            da_prices = da.prices
+            for i, r in enumerate(da.results):
                 da_rows.append(dict(window_start=t, interval_start=r.start, index=i, price=r.price,
                                     quantity_kw=r.quantity, clear_type=r.clear_type.name))
-            if t.hour == 10:
-                payload = lse.wholesale_bid_da(demands, [r.quantity for r in results], t, do.supply_limit_kw)
-                da_wholesale.append({"window_start": t.strftime(TIME_FORMAT), **payload})
+            if da.wholesale_bid is not None:
+                da_wholesale.append({"window_start": t.strftime(TIME_FORMAT), **da.wholesale_bid})
 
         # ---- RT market
-        mo.open_rt(t)
         for h in houses:
-            mo.submit_bid_rt(h.hvac.name, h.hvac.formulate_bid_rt(t, weather, h.house_forecast))
-            mo.submit_bid_rt(h.ev.name, h.ev.formulate_bid_rt(t))
             h.other_kw_now = h.other_actual_kw(t, start)
-        other_rt = lse.inflexible.next_rt()
-        mo.submit_inflexible_rt("other_load", other_rt, weight=do.population.scale)
-        demand = mo.demand_curve_rt()
-        trial = lse.trial_clear_rt(demand, t, do.capacity_kw)
-        supply = lse.supply_curve_rt(do, t)
-        result = mo.clear_rt(supply)
-        ws_bid = lse.wholesale_bid_rt(demand, result.quantity,
-                                      measured_kw=do.substation_load_mean_kw * do.population.scale,
-                                      limit_kw=do.supply_limit_kw)
+        rt_out = dso.run_rt(t)
+        result, ws_bid = rt_out.result, rt_out.wholesale_bid
 
         dev_i = []
         for h in houses:
-            hvac_cmd = h.hvac.clear_rt(result.price)
-            ev_cmd = h.ev.clear_rt(result.price)
+            hvac_cmd, ev_cmd = rt_out.commands[h.hvac.name], rt_out.commands[h.ev.name]
             hobs, eobs = h.hvac.observation, h.ev.observation
             iv = h.hvac.rt_flexibility.intervals[0]
             customer = h.house_forecast.at(t)
@@ -268,10 +236,10 @@ def run_case(case_dir: Path) -> Path:
             time=t, price=result.price, da_price=da_prices[0] if da_prices else np.nan,
             cleared_kw=result.quantity, clear_type=result.clear_type.name,
             congestion_surcharge=result.congestion_surcharge,
-            wholesale_price=trial.price, supply_base_price=supply.base_price,
-            other_bid_kw=other_rt, capacity_kw=do.capacity_kw,
+            wholesale_price=rt_out.trial.price, supply_base_price=rt_out.supply.base_price,
+            other_bid_kw=rt_out.inflexible_kw, capacity_kw=do.capacity_kw,
             ws_unresp_mw=ws_bid.unresp_mw, ws_resp_max_mw=ws_bid.resp_max_mw))
-        prev = (len(rt_rows) - 1, dev_i, result.price)
+        prev = (len(rt_rows) - 1, dev_i)
 
         if (t - start) % dt.timedelta(hours=6) == dt.timedelta(0):
             print(f"  {t:%a %H:%M}  price {result.price:.4f} $/kWh  cleared {result.quantity:6.1f} kW  "

@@ -205,8 +205,13 @@ I'd still keep the sweep as an optional method="setpoint_sweep" so the results c
 
 # Redesign Decisions
 
+### Shared abstractions (`abstractions.py`)
+* Both agents are built on `abstractions.DeviceAgent`, which composes an `Observer` (Function 1), a `FlexibilityModel` (Function 2), the `PreferenceBidder`, a `Controller` and an `Actuator`, and runs the market cycle (bid, clear, dispatch, release).
+* Forecasts reach the flexibility model in a `ForecastBundle`: weather and house for the HVAC, none for the EV. An agent keeps a default bundle in its `forecasts` attribute, so every agent has the same method signatures and the DSO can bid for all of them alike.
+* A new device (water heater, battery, PV) supplies an observation, a definition, an `IntervalFlexibility` dataclass, a `FlexibilityModel`, a `Controller` and its observers/actuators; the market cycle comes for free. The full list of shared parts and the API changes from the refactor are in [dso_structure.md](dso_structure.md#what-abstractionspy-contains).
+
 ### Weather and house inputs are separate.
-* WeatherForecast holds outdoor temperature, humidity and solar flux. It's shared by every device at a location.
+* WeatherForecast holds outdoor temperature, humidity and solar flux. It's shared by every device at a location, and lives in `abstractions.py`.
 * HouseForecast holds internal gains and the customer's cooling and heating setpoints. HouseForecast.from_schedule() builds the setpoints from the standard DSO+T thermostat schedule.
 * Both work regardless of where the observation came from. If a forecast is finer or coarser than the market interval, the code averages over each interval, and it raises an error if the horizon runs past the end of a forecast.
 

@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Battelle Memorial Institute
 # See LICENSE file at https://github.com/pnnl/tesp
-"""Tests for the redesigned DSO entities: agent_redesign/dso.py (DO),
-dmo.py (MO) and lse.py (LSE).
+"""Tests for the redesigned DSO entities: agent_redesign/do.py (DO),
+mo.py (MO) and lse.py (LSE).
 
 Parity tests compare against the original DSO+T classes in dsot/dso_market.py
 and dsot/retail_market.py. Their schedule-server client is replaced by a dummy
@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from tesp_support.agent_redesign import bid_formulation as bidding
-from tesp_support.tesp_support.agent_redesign.mo import (
+from tesp_support.agent_redesign.mo import (
     ClearingType,
     DemandCurve,
     DistributionMarketOperator,
@@ -24,7 +24,7 @@ from tesp_support.tesp_support.agent_redesign.mo import (
     SupplyCurve,
     clear_curves,
 )
-from tesp_support.tesp_support.agent_redesign.do import (
+from tesp_support.agent_redesign.do import (
     DistributionSystemOperator,
     PopulationModel,
     TransformerParameters,

@@ -15,12 +15,20 @@ Customer preference curves and bid curves are formed by device-agnostic
 scripts from the flexibility output and are not directly part of the device
 agents.
 
+``abstractions.py`` holds what every device agent shares: the observer,
+flexibility model, controller and actuator interfaces, the shared types and
+forecasts, and ``DeviceAgent``, which runs the market cycle. The HVAC and EV
+stubs are built on it.
+
 The DSO side is split into the three entities of the DSO redesign
 (design/DSO_redesign/DSO Redesign.md):
 
-- ``dso.py`` - Distribution System Owner/Operator (DO): metering, capacity
+- ``do.py`` - Distribution System Owner/Operator (DO): metering, capacity
   and the network price adder.
-- ``dmo.py`` - Distribution Market Operator (MO): the retail market.
+- ``mo.py`` - Distribution Market Operator (MO): the retail market.
 - ``lse.py`` - Load-Serving Entity (LSE): tariff, wholesale procurement and
   pricing, inflexible load, wholesale bids and billing.
+
+``dso.py`` (``DSO``) composes one of each, hosts the market participants, and
+runs the DA and RT markets in explicit phases (open, clear, dispatch).
 """

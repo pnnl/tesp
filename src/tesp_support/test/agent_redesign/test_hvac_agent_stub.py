@@ -20,6 +20,7 @@ from tesp_support.agent_redesign.hvac_agent_stub import (
     DegreeMinutesOutsideBand,
     EndOfIntervalDeviation,
     ETPModel,
+    ForecastBundle,
     GridLABDHVACObserver,
     HeatingFuel,
     HouseForecast,
@@ -288,8 +289,8 @@ class TestAmenityMetrics:
 
 def define(definition, weather=None, house=None, observation=None, horizon=None, metric="end_of_interval_deviation"):
     return HVACFlexibilityModel(metric).define_flexibility(
-        observation or make_observation(), definition, weather or make_weather(),
-        house or make_house(), horizon or MarketHorizon.day_ahead(START))
+        observation or make_observation(), definition, horizon or MarketHorizon.day_ahead(START),
+        ForecastBundle(weather=weather or make_weather(), house=house or make_house()))
 
 
 class TestFlexibilityCooling:
@@ -533,8 +534,9 @@ class TestHVACAgentStub:
         observer = PhysicsStubHVACObserver(definition, weather, house, START, initial_air_temp=75.0,
                                            parameter_scaling={"UA": 1.1, "CM": 0.9})
         agent = HVACAgentStub("hvac_1", definition, observer)
-        first = agent.update(START, weather, house)
-        second = agent.update(START + HOUR, weather, house)
+        forecasts = ForecastBundle(weather=weather, house=house)
+        first = agent.update(START, forecasts=forecasts)
+        second = agent.update(START + HOUR, forecasts=forecasts)
         assert len(first.intervals) == len(second.intervals) == 48
         assert second.intervals[0].start == START + HOUR
         assert second.observation.timestamp == START + HOUR
@@ -545,10 +547,12 @@ class TestHVACAgentStub:
         observer = PhysicsStubHVACObserver(definition, weather, house, START, initial_air_temp=75.0)
         agent = HVACAgentStub("hvac_1", definition, observer,
                               HVACFlexibilityModel("degree_minutes_outside_band"))
-        flex = agent.update(START + HOUR, weather, house, MarketHorizon.real_time(START + HOUR))
+        flex = agent.update(START + HOUR, MarketHorizon.real_time(START + HOUR),
+                            ForecastBundle(weather=weather, house=house))
         assert len(flex.intervals) == 1 and flex.amenity_unit == "degF*min"
 
     def test_flexibility_requires_observation(self, definition):
         agent = HVACAgentStub("hvac_1", definition, StatisticalStubHVACObserver())
         with pytest.raises(RuntimeError, match="observe"):
-            agent.define_flexibility(make_weather(), make_house(), MarketHorizon.day_ahead(START))
+            agent.define_flexibility(MarketHorizon.day_ahead(START),
+                                     ForecastBundle(weather=make_weather(), house=make_house()))

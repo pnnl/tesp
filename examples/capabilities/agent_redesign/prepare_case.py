@@ -5,7 +5,7 @@
 
 A handful of houses, each with a participating HVAC system and a
 participating EV, are served by one DSO made of the three redesigned
-entities (agent_redesign/dso.py, dmo.py, lse.py). The devices are simulated
+entities (agent_redesign/do.py, mo.py, lse.py). The devices are simulated
 with the physics stubs (PhysicsStubHVACObserver, PhysicsStubEVObserver), so
 no GridLAB-D or HELICS is needed.
 

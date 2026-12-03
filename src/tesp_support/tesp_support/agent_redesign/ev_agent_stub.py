@@ -40,11 +40,14 @@ charger setpoint, and an ``EVActuator`` writes it:
 Not part of the agent: customer preference curves (``preference_curve.py``)
 and bid curves (``bid_formulation.py``) are device-agnostic and formed from
 ``EVFlexibility.market_flexibility()``.
----
-Implementation: 
 
-from tesp_support.dsot import bid_formulation as bidding
-from tesp_support.dsot import preference_curve as pc
+The market cycle (bidding, clearing, DA dispatch) comes from
+``abstractions.DeviceAgent``; this module supplies the EV parts.
+---
+Implementation:
+
+from tesp_support.agent_redesign import bid_formulation as bidding
+from tesp_support.agent_redesign import preference_curve as pc
 
 definition = EVDefinition.config(ev_config)          # same dict as the DSO+T agent
 NEW! DSOT EV agent assumed constant charge rate not reflective of real ev charge curves
@@ -90,17 +93,34 @@ import bisect
 import csv
 import functools
 import json
-from abc import ABC, abstractmethod
-from collections.abc import Sequence
-from dataclasses import dataclass, field, fields, replace
+from abc import abstractmethod
+from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Protocol
+from typing import Any
 
 import numpy as np
 from pathlib import Path
 
 from tesp_support.api.parse_helpers import parse_number
-from tesp_support.agent_redesign import bid_formulation as bidding  
+from tesp_support.agent_redesign import abstractions
+from tesp_support.agent_redesign import bid_formulation as bidding
+# Shared types; MarketHorizon and ObservationMode are also imported from here
+# by callers of this module.
+from tesp_support.agent_redesign.abstractions import (
+    Actuator,
+    AmenityPoint,
+    Controller,
+    DeviceAgent,
+    DeviceFlexibility,
+    FlexibilityModel,
+    ForecastBundle,
+    GridLABDConnection,
+    GridLABDWriter,
+    MarketHorizon,
+    ObservationMode,
+    Observer,
+    scaled_definition,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,12 +141,6 @@ class BoundaryCondition(Enum):
     FULL = "full"
     JUST_ENOUGH = "just_enough"
     SLIDER_BASED = "slider_based"
-
-
-class ObservationMode(Enum):
-    GRIDLABD = "gridlabd"
-    PHYSICS_STUB = "physics_stub"
-    STATISTICAL_STUB = "statistical_stub"
 
 
 # ---------------------------------------------------------------------------
@@ -622,30 +636,6 @@ class EVObservation:
     uncertainty: dict[str, float] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
-class MarketHorizon:
-    """Sequence of market intervals for which flexibility is defined."""
-    start: dt.datetime
-    interval: dt.timedelta
-    n_intervals: int
-
-    @classmethod
-    def day_ahead(cls, start: dt.datetime, hours: int = 48) -> 'MarketHorizon':
-        return cls(start, dt.timedelta(hours=1), hours)
-
-    @classmethod
-    def real_time(cls, start: dt.datetime, minutes: int = 5) -> 'MarketHorizon':
-        return cls(start, dt.timedelta(minutes=minutes), 1)
-
-    @property
-    def end(self) -> dt.datetime:
-        return self.start + self.interval * self.n_intervals
-
-    def intervals(self) -> list[tuple[dt.datetime, dt.datetime]]:
-        return [(self.start + i * self.interval, self.start + (i + 1) * self.interval)
-                for i in range(self.n_intervals)]
-
-
 # ---------------------------------------------------------------------------
 # Amenity metrics
 # ---------------------------------------------------------------------------
@@ -667,11 +657,9 @@ class EVAmenityContext:
     target_kwh: float
 
 
-class AmenityMetric(ABC):
+class AmenityMetric(abstractions.AmenityMetric):
     """Maps stored energy at the end of an interval's home time to an amenity
     value. Subclass for a custom metric."""
-    name: str = ""
-    unit: str = ""
 
     @abstractmethod
     def evaluate(self, e_end: np.ndarray, ctx: EVAmenityContext) -> np.ndarray:
@@ -706,24 +694,12 @@ AMENITY_METRICS = {m.name: m for m in (DepartureSOC, EnergyBuffer)}
 
 
 def resolve_amenity_metric(metric: str | AmenityMetric) -> AmenityMetric:
-    if isinstance(metric, AmenityMetric):
-        return metric
-    if metric in AMENITY_METRICS:
-        return AMENITY_METRICS[metric]()
-    raise ValueError(f"Unknown amenity metric '{metric}'; choose one of "
-                     f"{sorted(AMENITY_METRICS)} or pass an AmenityMetric instance")
+    return abstractions.resolve_amenity_metric(metric, AMENITY_METRICS, AmenityMetric)
 
 
 # ---------------------------------------------------------------------------
 # Task 2 output: flexibility
 # ---------------------------------------------------------------------------
-
-@dataclass
-class AmenityPoint:
-    """One power level and its amenity value."""
-    q_kw: float
-    amenity: float
-
 
 @dataclass(frozen=True)
 class EVIntervalResponse:
@@ -746,7 +722,7 @@ class EVIntervalResponse:
 
 
 @dataclass
-class IntervalFlexibility:
+class IntervalFlexibility(abstractions.IntervalFlexibility):
     """Flexibility of the EV over one market interval.
 
     Attributes:
@@ -786,40 +762,11 @@ class IntervalFlexibility:
         return (self.participating and self.plugged_hours > 0.0
                 and self.q_max_kw - self.q_min_kw > tol)
 
-    def amenity_at(self, q_kw: float) -> float:
-        """Amenity at any power level (exact for the built-in metrics, which
-        are piecewise linear in power)."""
-        return float(np.interp(q_kw, [p.q_kw for p in self.amenity_map],
-                               [p.amenity for p in self.amenity_map]))
 
-
-@dataclass
-class EVFlexibility:
-    """Flexibility of the EV over a market horizon (Task 2 output)."""
-    observation: EVObservation
-    horizon: MarketHorizon
-    amenity_metric: str
-    amenity_unit: str
-    intervals: list[IntervalFlexibility]
-
-    @property
-    def q_min_kw(self) -> list[float]:
-        return [i.q_min_kw for i in self.intervals]
-
-    @property
-    def q_max_kw(self) -> list[float]:
-        return [i.q_max_kw for i in self.intervals]
-
-    @property
-    def q_baseline_kw(self) -> list[float]:
-        return [i.q_baseline_kw for i in self.intervals]
-
-    def market_flexibility(self, tol: float = 1e-9) -> list[bidding.Flexibility]:
-        """Device-agnostic view for preference and bid formulation."""
-        return [bidding.Flexibility(q_min=i.q_min_kw, q_max=i.q_max_kw, q_base=i.q_baseline_kw,
-                                    transactive=i.is_transactive(tol),
-                                    q_capacity=i.q_capacity_kw, start=i.start, end=i.end)
-                for i in self.intervals]
+class EVFlexibility(DeviceFlexibility[EVObservation, IntervalFlexibility]):
+    """Flexibility of the EV over a market horizon (Task 2 output). Amenity
+    maps are exact for the built-in metrics, which are piecewise linear in
+    power."""
 
 
 # ---------------------------------------------------------------------------
@@ -871,7 +818,7 @@ class _WindowPlan:
         return self.reach(self.e0_base, _hours(self._clip(t) - self.arrive))
 
 
-class EVFlexibilityModel:
+class EVFlexibilityModel(FlexibilityModel[EVObservation, EVDefinition, EVFlexibility]):
     """Defines EV flexibility over a market horizon from an observation.
 
     1. Builds the plugged-in windows over the horizon from the observation
@@ -903,7 +850,10 @@ class EVFlexibilityModel:
     def define_flexibility(self,
                            observation: EVObservation,
                            definition: EVDefinition,
-                           horizon: MarketHorizon) -> EVFlexibility:
+                           horizon: MarketHorizon,
+                           forecasts: ForecastBundle | None = None) -> EVFlexibility:
+        """Defines flexibility for every interval of the horizon. Needs no
+        forecasts: the travel schedule is part of the definition."""
         d = definition
         e_low = e_base = observation.soc * d.capacity_kwh
         plans = []
@@ -1032,7 +982,7 @@ class EVChargeCommand:
     override: bool
 
 
-class EVChargeController:
+class EVChargeController(Controller[IntervalFlexibility, EVChargeCommand]):
     """Converts a cleared average power into a charger setpoint.
 
     The cleared quantity is grid energy over the whole interval; the vehicle
@@ -1075,10 +1025,11 @@ class EVChargeController:
             e_end = e_start + rate_kw * d.charge_efficiency * hours
         return min(e_end, max(e_start, d.e_max)) - e_start
 
-    def setpoint(self, interval: IntervalFlexibility, cleared_kw: float) -> EVChargeCommand:
+    def command(self, interval: IntervalFlexibility, cleared_kw: float) -> EVChargeCommand:
+        """Charge rate that delivers a cleared average power over the interval."""
         d, resp = self.definition, interval.response
         if resp.home_h <= 0.0:
-            return self.uncontrolled(interval, cleared_kw)
+            return self.customer_command(interval, cleared_kw)
         grid_target = float(cleared_kw) * resp.interval_h
         if grid_target < 0.0:  # V2G discharge at a constant rate
             rate = max(grid_target / resp.home_h, -d.max_discharge_kw)
@@ -1089,8 +1040,9 @@ class EVChargeController:
         rate = self._quantize(resp, rate, stored_target, stored_floor)
         return self._command(interval, cleared_kw, rate, override=True)
 
-    def uncontrolled(self, interval: IntervalFlexibility, cleared_kw: float | None = None) -> EVChargeCommand:
-        """Charging at the charger rating (the default); applies only while plugged in."""
+    def customer_command(self, interval: IntervalFlexibility, cleared_kw: float | None = None) -> EVChargeCommand:
+        """Uncontrolled charging at the charger rating (the customer default);
+        applies only while plugged in."""
         cleared = interval.q_baseline_kw if cleared_kw is None else cleared_kw
         return self._command(interval, cleared, self.definition.max_charge_kw, override=False)
 
@@ -1145,35 +1097,16 @@ class EVChargeController:
                                override=override)
 
 
-class EVActuator(ABC):
+class EVActuator(Actuator[EVChargeCommand]):
     """Writes charger setpoints to a device."""
-
-    @abstractmethod
-    def apply(self, command: EVChargeCommand) -> None:
-        """Writes the command's charge rate."""
 
 
 # ---------------------------------------------------------------------------
 # Task 1: observers (and actuators)
 # ---------------------------------------------------------------------------
 
-class EVObserver(ABC):
+class EVObserver(Observer[EVObservation]):
     """Produces EVObservations from some source of device state."""
-    source: ObservationMode
-
-    @abstractmethod
-    def observe(self, sim_time: dt.datetime) -> EVObservation:
-        """Returns the device state at the simulation time."""
-
-
-class GridLABDConnection(Protocol):
-    """Co-simulation connection; keys use the TESP "object#property" convention."""
-    def get_value(self, key: str) -> Any: ...
-
-
-class GridLABDWriter(Protocol):
-    """Co-simulation connection that can write GridLAB-D properties."""
-    def set_value(self, key: str, value: Any) -> None: ...
 
 
 # GridLAB-D evcharger_det property names. Verify against your GridLAB-D build;
@@ -1304,17 +1237,12 @@ class PhysicsStubEVObserver(EVObserver, EVActuator):
                  charge_curve: Any = None):
         """charge_curve: the stub vehicle's actual curve, if different from the
         agent's (anything resolve_charge_curve() accepts)."""
-        scaled = {}
-        for name, factor in (parameter_scaling or {}).items():
-            value = getattr(definition, name)  # raises AttributeError for unknown names
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise TypeError(f"Cannot scale non-numeric EVDefinition field '{name}'")
-            scaled[name] = value * factor
+        replacements = {}
         if schedule is not None:
-            scaled["schedule"] = schedule
+            replacements["schedule"] = schedule
         if charge_curve is not None:
-            scaled["charge_curve"] = resolve_charge_curve(charge_curve)
-        self.definition = replace(definition, **scaled)
+            replacements["charge_curve"] = resolve_charge_curve(charge_curve)
+        self.definition = scaled_definition(definition, parameter_scaling, **replacements)
         self.substep = substep
         self.hold_commands = hold_commands
         self._time = start_time
@@ -1409,27 +1337,12 @@ class StatisticalStubEVObserver(EVObserver):
 # Agent
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
-class ClearedInterval:
-    """Day-ahead cleared quantity for one interval."""
-    start: dt.datetime
-    end: dt.datetime
-    cleared_kw: float
-
-
-class EVAgentStub:
+class EVAgentStub(DeviceAgent[EVDefinition, EVObservation, EVFlexibility, EVChargeCommand]):
     """EV agent: Observe (Task 1), Define Flexibility (Task 2), and control.
 
-    Customer preference and bid formulation are device-agnostic and done by a
-    bidding.PreferenceBidder; this agent only passes it market_flexibility().
-    After clearing, the cleared quantity (average kW over the interval)
-    becomes a charge-rate setpoint written through an EVActuator.
-
-    Market cycles (same as HVACAgentStub):
-        Real-time:      formulate_bid_rt() -> clear_rt(price), every interval.
-        Day-ahead only: formulate_bid_da() hourly -> clear_da(prices) ->
-                        dispatch_da() every control step.
-        Quantity-only:  apply_cleared_quantity(interval, kW) directly.
+    The market cycle comes from abstractions.DeviceAgent. After clearing, the
+    cleared quantity (average kW over the interval) becomes a charge-rate
+    setpoint written through an EVActuator. Flexibility needs no forecasts.
 
     Args:
         name (str): Agent name.
@@ -1451,129 +1364,12 @@ class EVAgentStub:
                  bidder: bidding.PreferenceBidder | None = None,
                  controller: EVChargeController | None = None,
                  actuator: EVActuator | None = None):
-        self.name = name
-        self.definition = definition
-        self.observer = observer
-        self.flexibility_model = flexibility_model or EVFlexibilityModel()
-        self.bidder = bidder
-        self.controller = controller or EVChargeController(definition)
-        if actuator is None and isinstance(observer, EVActuator):
-            actuator = observer
-        self.actuator = actuator
+        super().__init__(name, definition, observer,
+                         flexibility_model or EVFlexibilityModel(),
+                         controller or EVChargeController(definition),
+                         bidder=bidder, actuator=actuator)
 
-        self.observation: EVObservation | None = None
-        self.flexibility: EVFlexibility | None = None
-        self.da_flexibility: EVFlexibility | None = None
-        self.da_bids: list[bidding.Bid] | None = None
-        self.da_schedule: list[ClearedInterval] = []
-        self.rt_flexibility: EVFlexibility | None = None
-        self.rt_bid: bidding.Bid | None = None
-        self.last_command: EVChargeCommand | None = None
-
-    # ---- Task 1 -----------------------------------------------------------
-    def observe(self, sim_time: dt.datetime) -> EVObservation:
-        self.observation = self.observer.observe(sim_time)
-        return self.observation
-
-    # ---- Task 2 -----------------------------------------------------------
-    def define_flexibility(self, horizon: MarketHorizon) -> EVFlexibility:
-        if self.observation is None:
-            raise RuntimeError(f"{self.name}: observe() must be called before define_flexibility()")
-        self.flexibility = self.flexibility_model.define_flexibility(
-            self.observation, self.definition, horizon)
-        return self.flexibility
-
-    def update(self, sim_time: dt.datetime, horizon: MarketHorizon | None = None) -> EVFlexibility:
-        """Observes, then defines flexibility (default: 48-hour day-ahead horizon)."""
-        self.observe(sim_time)
-        return self.define_flexibility(horizon or MarketHorizon.day_ahead(sim_time))
-
-    # ---- Bidding (hand-off to preference_curve + bid_formulation) --------
-    def formulate_bid_da(self, sim_time: dt.datetime, price_forecast: Sequence[float],
-                         hours: int = 48) -> list[bidding.Bid]:
-        flexibility = self.update(sim_time, MarketHorizon.day_ahead(sim_time, hours))
-        self.da_flexibility = flexibility
-        self.da_bids = self._require_bidder().bid_da(flexibility.market_flexibility(), price_forecast)
-        return self.da_bids
-
-    def formulate_bid_rt(self, sim_time: dt.datetime, minutes: int = 5,
-                         price_forecast: Sequence[float] | None = None) -> bidding.Bid:
-        flexibility = self.update(sim_time, MarketHorizon.real_time(sim_time, minutes))
-        self.rt_flexibility = flexibility
-        self.rt_bid = self._require_bidder().bid_rt(flexibility.market_flexibility()[0], price_forecast)
-        return self.rt_bid
-
-    @staticmethod
-    def quantity_at(bid: bidding.Bid, price: float) -> float:
-        """Cleared quantity of a bid at a price [kW]; any number of points."""
-        return bidding.bid_to_quantity(bid, price)
-
-    def bid_amenity(self, bid: bidding.Bid, interval: IntervalFlexibility) -> list[float]:
-        return [interval.amenity_at(point[bidding.Q]) for point in bid]
-
-    # ---- Clearing -> charge rate ------------------------------------------
-    def clear_rt(self, price: float, apply: bool = True) -> EVChargeCommand:
-        if self.rt_bid is None or self.rt_flexibility is None:
-            raise RuntimeError(f"{self.name}: formulate_bid_rt() must be called before clear_rt()")
-        cleared_kw = self.quantity_at(self.rt_bid, price)
-        return self.apply_cleared_quantity(self.rt_flexibility.intervals[0], cleared_kw, apply=apply)
-
-    def clear_da(self, prices: Sequence[float]) -> list[ClearedInterval]:
-        if self.da_bids is None or self.da_flexibility is None:
-            raise RuntimeError(f"{self.name}: formulate_bid_da() must be called before clear_da()")
-        if len(prices) != len(self.da_bids):
-            raise ValueError(f"{self.name}: {len(prices)} prices for {len(self.da_bids)} DA bids")
-        self.da_schedule = [ClearedInterval(iv.start, iv.end, self.quantity_at(bid, p))
-                            for iv, bid, p in zip(self.da_flexibility.intervals, self.da_bids, prices)]
-        return self.da_schedule
-
-    def dispatch_da(self, sim_time: dt.datetime, control_interval: dt.timedelta | None = None,
-                    apply: bool = True) -> EVChargeCommand:
-        """Applies the cleared DA quantity for the hour containing sim_time,
-        re-observing so the setpoint uses the current state of charge."""
-        entry = next((c for c in self.da_schedule if c.start <= sim_time < c.end), None)
-        if entry is None:
-            raise RuntimeError(f"{self.name}: no cleared DA quantity covers {sim_time}")
-        remaining = entry.end - sim_time
-        length = remaining if control_interval is None else min(control_interval, remaining)
-        flexibility = self.update(sim_time, MarketHorizon(sim_time, length, 1))
-        interval = flexibility.intervals[0]
-        # Never go below the current Q_min: protects the departure target if
-        # the vehicle fell behind the DA plan
-        cleared_kw = max(entry.cleared_kw, interval.q_min_kw)
-        return self.apply_cleared_quantity(interval, cleared_kw, apply=apply)
-
-    def apply_cleared_quantity(self, interval: IntervalFlexibility, cleared_kw: float,
-                               apply: bool = True) -> EVChargeCommand:
-        if interval.is_transactive():
-            command = self.controller.setpoint(interval, cleared_kw)
-        else:
-            command = self.controller.uncontrolled(interval, cleared_kw)
-            if abs(cleared_kw - interval.q_baseline_kw) > 1e-6:
-                logger.warning("%s: cleared %.3f kW in a non-transactive interval (baseline %.3f kW); "
-                               "charging uncontrolled", self.name, cleared_kw, interval.q_baseline_kw)
-        return self._send(command, apply)
-
-    def release(self, apply: bool = True) -> EVChargeCommand:
-        """Returns the charger to uncontrolled (full-rate) charging."""
-        if self.flexibility is None:
-            raise RuntimeError(f"{self.name}: define_flexibility() must be called before release()")
-        return self._send(self.controller.uncontrolled(self.flexibility.intervals[0]), apply)
-
-    def cleared_quantity(self, price: float, interval: int = 0) -> float:
-        return self._require_bidder().cleared_quantity(price, interval)
-
-    # ---- helpers ----------------------------------------------------------
-    def _send(self, command: EVChargeCommand, apply: bool) -> EVChargeCommand:
-        if apply:
-            if self.actuator is None:
-                raise RuntimeError(f"{self.name}: no actuator configured; pass apply=False to only "
-                                   f"compute the command")
-            self.actuator.apply(command)
-        self.last_command = command
-        return command
-
-    def _require_bidder(self) -> bidding.PreferenceBidder:
-        if self.bidder is None:
-            raise RuntimeError(f"{self.name}: no bidder configured")
-        return self.bidder
+    def dispatch_target(self, cleared_kw: float, interval: IntervalFlexibility) -> float:
+        """Never below the current Q_min: protects the departure target if
+        the vehicle fell behind the DA plan."""
+        return max(cleared_kw, interval.q_min_kw)
