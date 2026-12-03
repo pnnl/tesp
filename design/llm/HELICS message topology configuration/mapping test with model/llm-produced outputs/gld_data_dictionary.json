@@ -1,0 +1,548 @@
+{
+    "climate": [],
+    "office": [],
+    "battery": [
+        {
+            "name": "F1_H_2_batt",
+            "parent": "F1_H_2_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_5_batt",
+            "parent": "F1_H_5_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_10_batt",
+            "parent": "F1_H_10_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_15_batt",
+            "parent": "F1_H_15_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_20_batt",
+            "parent": "F1_H_20_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_25_batt",
+            "parent": "F1_H_25_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_30_batt",
+            "parent": "F1_H_30_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_35_batt",
+            "parent": "F1_H_35_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_40_batt",
+            "parent": "F1_H_40_batt_inverter",
+            "state_of_charge": "0.5"
+        },
+        {
+            "name": "F1_H_45_batt",
+            "parent": "F1_H_45_batt_inverter",
+            "state_of_charge": "0.5"
+        }
+    ],
+    "diesel_dg": [],
+    "inverter": [
+        {
+            "name": "F1_H_2_batt_inverter",
+            "parent": "F1_H_2_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_5_batt_inverter",
+            "parent": "F1_H_5_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_10_batt_inverter",
+            "parent": "F1_H_10_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_15_batt_inverter",
+            "parent": "F1_H_15_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_20_batt_inverter",
+            "parent": "F1_H_20_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_25_batt_inverter",
+            "parent": "F1_H_25_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_30_batt_inverter",
+            "parent": "F1_H_30_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_35_batt_inverter",
+            "parent": "F1_H_35_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_40_batt_inverter",
+            "parent": "F1_H_40_batt_meter",
+            "P_Out": ""
+        },
+        {
+            "name": "F1_H_45_batt_inverter",
+            "parent": "F1_H_45_batt_meter",
+            "P_Out": ""
+        }
+    ],
+    "solar": [],
+    "capacitor": [],
+    "fuse": [],
+    "line": [],
+    "load": [],
+    "meter": [],
+    "motor": [],
+    "node": [],
+    "overhead_line": [],
+    "recloser": [],
+    "regulator": [],
+    "regulator_configuration": [],
+    "sectionalizer": [],
+    "series_compensator": [],
+    "series_reactor": [],
+    "substation": [],
+    "switch": [],
+    "transformer": [],
+    "transformer_configuration": [],
+    "triplex_line": [],
+    "triplex_load": [],
+    "triplex_meter": [],
+    "triplex_node": [],
+    "underground_line": [],
+    "ZIPload": [],
+    "evcharger": [],
+    "evcharger_det": [],
+    "house": [
+        {
+            "name": "F1_H_1",
+            "parent": "F1_tpm_rt_A1",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_2",
+            "parent": "F1_tpm_rt_A2",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_3",
+            "parent": "F1_tpm_rt_A3",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_4",
+            "parent": "F1_tpm_rt_A4",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_5",
+            "parent": "F1_tpm_rt_A5",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_6",
+            "parent": "F1_tpm_rt_A6",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_7",
+            "parent": "F1_tpm_rt_A7",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_8",
+            "parent": "F1_tpm_rt_A8",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_9",
+            "parent": "F1_tpm_rt_A9",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_10",
+            "parent": "F1_tpm_rt_A10",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_11",
+            "parent": "F1_tpm_rt_A11",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_12",
+            "parent": "F1_tpm_rt_A12",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_13",
+            "parent": "F1_tpm_rt_A13",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_14",
+            "parent": "F1_tpm_rt_A14",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_15",
+            "parent": "F1_tpm_rt_A15",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_16",
+            "parent": "F1_tpm_rt_A16",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_17",
+            "parent": "F1_tpm_rt_B17",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_18",
+            "parent": "F1_tpm_rt_B18",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_19",
+            "parent": "F1_tpm_rt_B19",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_20",
+            "parent": "F1_tpm_rt_B20",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_21",
+            "parent": "F1_tpm_rt_B21",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_22",
+            "parent": "F1_tpm_rt_B22",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_23",
+            "parent": "F1_tpm_rt_B23",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_24",
+            "parent": "F1_tpm_rt_B24",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_25",
+            "parent": "F1_tpm_rt_B25",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_26",
+            "parent": "F1_tpm_rt_B26",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_27",
+            "parent": "F1_tpm_rt_B27",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_28",
+            "parent": "F1_tpm_rt_B28",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_29",
+            "parent": "F1_tpm_rt_B29",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_30",
+            "parent": "F1_tpm_rt_B30",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_31",
+            "parent": "F1_tpm_rt_B31",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_32",
+            "parent": "F1_tpm_rt_B32",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_33",
+            "parent": "F1_tpm_rt_B33",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_34",
+            "parent": "F1_tpm_rt_C34",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_35",
+            "parent": "F1_tpm_rt_C35",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_36",
+            "parent": "F1_tpm_rt_C36",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_37",
+            "parent": "F1_tpm_rt_C37",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_38",
+            "parent": "F1_tpm_rt_C38",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_39",
+            "parent": "F1_tpm_rt_C39",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_40",
+            "parent": "F1_tpm_rt_C40",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_41",
+            "parent": "F1_tpm_rt_C41",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_42",
+            "parent": "F1_tpm_rt_C42",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_43",
+            "parent": "F1_tpm_rt_C43",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_44",
+            "parent": "F1_tpm_rt_C44",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_45",
+            "parent": "F1_tpm_rt_C45",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_46",
+            "parent": "F1_tpm_rt_C46",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_47",
+            "parent": "F1_tpm_rt_C47",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_48",
+            "parent": "F1_tpm_rt_C48",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_49",
+            "parent": "F1_tpm_rt_C49",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        },
+        {
+            "name": "F1_H_50",
+            "parent": "F1_tpm_rt_C50",
+            "heating_setpoint": "cooling1*1-10",
+            "cooling_setpoint": "",
+            "system_mode": "",
+            "hvac_load": ""
+        }
+    ],
+    "residential_enduse": [],
+    "water_heater": [],
+    "collector": [],
+    "group_recorder": [],
+    "metrics_collector": [],
+    "metrics_collector_writer": [],
+    "multi_recorder": [],
+    "player": [],
+    "recorder": [],
+    "violation_recorder": []
+}

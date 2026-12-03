@@ -1,0 +1,26 @@
+{
+    "inputs": [
+        {"name": "ambient_temperature", "data type": "double", "unit": "degC", "description": "ambient temperature in degrees C"},
+        {"name": "top_oil_hot_spot_temperature", "data type": "double", "unit": "degC", "description": "top-oil hottest-spot temperature, degrees C"},
+        {"name": "winding_hot_spot_temperature", "data type": "double", "unit": "degC", "description": "winding hottest-spot temperature, degrees C"},
+    ],
+    "outputs": [
+        {"name": "configuration", "data type": "object", "unit": "", "description": "Configuration library used for transformer setup"},
+        {"name": "climate", "data type": "object", "unit": "", "description": "climate object used to describe thermal model ambient temperature"},
+        {"name": "ambient_temperature", "data type": "double", "unit": "degC", "description": "ambient temperature in degrees C"},
+        {"name": "top_oil_hot_spot_temperature", "data type": "double", "unit": "degC", "description": "top-oil hottest-spot temperature, degrees C"},
+        {"name": "winding_hot_spot_temperature", "data type": "double", "unit": "degC", "description": "winding hottest-spot temperature, degrees C"},
+        {"name": "percent_loss_of_life", "data type": "double", "unit": "", "description": "the percent loss of life"},
+        {"name": "aging_constant", "data type": "double", "unit": "", "description": "the aging rate slope for the transformer insulation"},
+        {"name": "use_thermal_model", "data type": "bool", "unit": "", "description": "boolean to enable use of thermal model"},
+        {"name": "transformer_replacement_count", "data type": "double", "unit": "", "description": "counter of the number times the transformer has been replaced due to lifetime failure"},
+        {"name": "aging_granularity", "data type": "double", "unit": "s", "description": "maximum timestep before updating thermal and aging model in seconds"},
+        {"name": "phase_A_primary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase A on the primary side of the transformer during saturation calculations"},
+        {"name": "phase_B_primary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase B on the primary side of the transformer during saturation calculations"},
+        {"name": "phase_C_primary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase C on the primary side of the transformer during saturation calculations"},
+        {"name": "phase_A_secondary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase A on the secondary side of the transformer during saturation calculations"},
+        {"name": "phase_B_secondary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase B on the secondary side of the transformer during saturation calculations"},
+        {"name": "phase_C_secondary_flux_value", "data type": "double", "unit": "Wb", "description": "instantaneous magnetic flux in phase C on the secondary side of the transformer during saturation calculations"}
+    ],
+    "inherits": "link"  
+}

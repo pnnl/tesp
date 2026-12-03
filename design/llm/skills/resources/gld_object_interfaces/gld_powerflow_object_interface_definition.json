@@ -1,0 +1,13 @@
+{
+    "inputs": [
+
+    ],
+    "outputs": [
+        {"name": "phases", "data type": "enumeration", "unit": "", "description": "Conductor phases. Valid values are 'A', 'B', 'C', 'N', 'G', 'AB', 'BC', 'CA', 'ABC', 'ABN', 'BCN', 'CAN', 'ABCN', 'S1', 'S2', 'S12', 'S1N', 'S2N', 'S12N'."},
+        {"name": "nominal_voltage", "data type": "double", "unit": "V", "description": ""},
+        {"name": "inrush_integration_method", "data type": "enumeration", "unit": "", "description": "Integration method for in-rush. Valid values are 'NONE', 'TRAPEZOIDAL', 'BACKWARD_EULER'."},
+        {"name": "condition", "data type": "enumeration", "unit": "", "description": "Valid values are 'OPEN', 'CONTACT', 'NORMAL'. "},
+        {"name": "solution", "data type": "enumeration", "unit": "", "description": "Solution type. Valid values are 'NORMAL', 'OUTAGE'."}
+    ],
+    "inherits": ""
+}

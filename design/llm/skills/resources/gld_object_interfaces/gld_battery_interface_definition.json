@@ -1,0 +1,66 @@
+{
+    "inputs": [
+        {
+            "name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "name": "battery_load",
+            "data type": "double",
+            "unit": "W",
+            "description": "the current power output of the battery."
+        }
+    ],
+    "outputs": [
+        {
+            "name": "battery_type",
+            "data type": "enumeration",
+            "unit": "",
+            "description": "Battery chemistry; valid values are 'UNKNOWN', 'LEAD_ACID', and 'LI_ION'."
+        },
+        {
+            "name": "nominal_voltage",
+            "data type": "double",
+            "unit": "V",
+            "description": "the rated DC voltage at the terminals of the battery."
+        },
+        {
+            "name": "rated_power",
+            "data type": "double",
+            "unit": "W",
+            "description": "the rated power output of the battery."
+        },
+        {
+            "name": "battery_capacity",
+            "data type": "double",
+            "unit": "Wh",
+            "description": "the rated battery capacity of the battery."
+        },
+        {
+            "name": "round_trip_efficiency",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the round trip efficiency of the battery according to a full discharge/charge cycle."
+        },
+        {
+            "name": "state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the current state of charge of the battery."
+        },
+        {
+            "name": "battery_load",
+            "data type": "double",
+            "unit": "W",
+            "description": "the current power output of the battery."
+        },
+        {
+            "name": "reserve_state_of_charge",
+            "data type": "double",
+            "unit": "pu",
+            "description": "the reserve state of charge the battery can reach."
+        }
+    ]
+}

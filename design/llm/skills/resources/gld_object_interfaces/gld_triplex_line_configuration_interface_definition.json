@@ -1,0 +1,21 @@
+{
+    "inputs": [
+    ],
+    "outputs": [
+        {"name": "conductor_1", "data type": "object", "unit": "", "description": "conductor type for phase 1"},
+        {"name": "conductor_2", "data type": "object", "unit": "", "description": "conductor type for phase 2"},
+        {"name": "conductor_N", "data type": "object", "unit": "", "description": "conductor type for phase N"},
+        {"name": "insulation_thickness", "data type": "double", "unit": "in", "description": "thickness of insulation around cabling"},
+        {"name": "diameter", "data type": "double", "unit": "in", "description": "total diameter of cable"},
+        {"name": "spacing", "data type": "object", "unit": "", "description": "defines the line spacing configuration"},
+        {"name": "z11", "data type": "complex", "unit": "Ohm/mile", "description": "phase 1 self-impedance, used for direct entry of impedance values"},
+        {"name": "z12", "data type": "complex", "unit": "Ohm/mile", "description": "phase 1-2 induced impedance, used for direct entry of impedance values"},
+        {"name": "z21", "data type": "complex", "unit": "Ohm/mile", "description": "phase 2-1 induced impedance, used for direct entry of impedance values"},
+        {"name": "z22", "data type": "complex", "unit": "Ohm/mile", "description": "phase 2 self-impedance, used for direct entry of impedance values"},
+        {"name": "rating.summer.continuous", "data type": "double", "unit": "A", "description": "amp rating in summer, continuous"},
+        {"name": "rating.summer.emergency", "data type": "double", "unit": "A", "description": "amp rating in summer, short term"},
+        {"name": "rating.winter.continuous", "data type": "double", "unit": "A", "description": "amp rating in winter, continuous"},
+        {"name": "rating.winter.emergency", "data type": "double", "unit": "A", "description": "amp rating in winter, short term"}
+    ]
+}
+
