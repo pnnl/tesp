@@ -96,7 +96,7 @@ urllib3 = "~=2.7.0"
 waterfallcharts = "~=3.8"
 xarray = "~=2026.7.0"
 xlrd = "~=2.0.2"
-
+pyso = { git = "ssh://git@gitlabssh.naerm.doe.gov/egret/pyso.git" }
 
 # ---------------------------------------------------------------------------
 # Tasks — run with: pixi run <task>

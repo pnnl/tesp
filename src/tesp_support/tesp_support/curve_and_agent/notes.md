@@ -1,2 +1,13 @@
-- deviceAgent.observber_device_state should just call Devicemodel.get_state
+- deviceAgent.observer_device_state should just call Devicemodel.get_state
 - anything in device_agent that is a switch for each device type should be moved to the device_model
+- DeviceAgent will inherit from cst federate class
+- Create a helics weather server federate that publishes forcasts
+- gridlabd_interface.py will go away (or something)
+- Simplify MarketCommunicationInterface so that it communicates with helics directly instead of having another layer abstraction through self._transport
+- Not needed for this year because we only have one market
+    - no command_arbitor
+    - no flexibility_ledger (probably?)
+    - no forcasting either
+- Weather server will just publish data for each time step.
+- No power modeling (probably. Up to Jessica)
+- 
