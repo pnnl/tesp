@@ -93,7 +93,7 @@ import math
 from abc import abstractmethod
 from dataclasses import dataclass, field, fields
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.linalg import expm
@@ -109,6 +109,7 @@ from tesp_support.agent_redesign.abstractions import (
     Controller,
     DeviceAgent,
     DeviceFlexibility,
+    FlexibilityEnvelope,
     FlexibilityModel,
     ForecastBundle,
     GridLABDConnection,
@@ -120,6 +121,9 @@ from tesp_support.agent_redesign.abstractions import (
     WeatherForecast,
     scaled_definition,
 )
+
+if TYPE_CHECKING:
+    from tesp_support.agent_redesign.planner import Planner
 
 logger = logging.getLogger(__name__)
 
@@ -167,12 +171,12 @@ class HeatingFuel(Enum):
 
 
 # ---------------------------------------------------------------------------
-# Task 1 output: observation
+# Observation output: 
 # ---------------------------------------------------------------------------
 
 @dataclass
 class HVACObservation:
-    """Current physical state of the HVAC system (Task 1 output).
+    """Current physical state of the HVAC system (observation output).
 
     Only device state is held here; weather and house conditions live in
     WeatherForecast and HouseForecast.
@@ -210,7 +214,7 @@ class HVACObservation:
 
 
 # ---------------------------------------------------------------------------
-# Task 2 constraints: device definition
+# Flexibility constraints: device definition
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -846,7 +850,7 @@ def resolve_amenity_metric(metric: str | AmenityMetric) -> AmenityMetric:
 
 
 # ---------------------------------------------------------------------------
-# Task 2 output: flexibility
+# Flexibility output
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True, eq=False)
@@ -944,7 +948,7 @@ class HVACFlexibility(DeviceFlexibility[HVACObservation, IntervalFlexibility]):
 
 
 # ---------------------------------------------------------------------------
-# Task 2: define flexibility
+# Define flexibility
 # ---------------------------------------------------------------------------
 
 class HVACFlexibilityModel(FlexibilityModel[HVACObservation, HVACDefinition, HVACFlexibility]):
@@ -1035,6 +1039,69 @@ class HVACFlexibilityModel(FlexibilityModel[HVACObservation, HVACDefinition, HVA
                                amenity_metric=self.metric.name,
                                amenity_unit=self.metric.unit,
                                intervals=intervals)
+
+    def define_envelope(self,
+                        flexibility: HVACFlexibility,
+                        definition: HVACDefinition,
+                        forecasts: ForecastBundle | None = None) -> FlexibilityEnvelope:
+        """Multi-period envelope over the same intervals, for day-ahead planning.
+
+        State [indoor air, mass temperature] [F]; output the indoor air
+        temperature at each interval end. With average power q_t over interval
+        t the exact ETP update is::
+
+            x_{t+1} = Ad x_t + Gd (b_off_t + h_t q_t)
+
+        with each interval's free forcing b_off_t, mode and heat per kW h_t as
+        chosen by define_flexibility (from the baseline trajectory).
+
+        - Electric intervals: q in [0, capacity] (fixed at the baseline if the
+          mode isn't participating). Soft limits: the comfort band, narrowed
+          by half the deadband on each side (never past the setpoint), since
+          the thermostat swings that far around whatever setpoint realizes
+          the plan. Preferred output: the setpoint.
+        - Gas heat: q = 0, and the gas heat that holds the baseline is part of
+          w. No limits: the furnace isn't controlled.
+        - No equipment for the needed mode: q = 0, no limits.
+
+        Comfort is checked at interval ends only, so the degree-minutes metric
+        has no equivalent here. Deviations are normalized by range_low_limit +
+        range_high_limit, as in DSO+T.
+        """
+        etp = ETPModel(definition)
+        obs = flexibility.observation
+        x0 = [obs.indoor_air_temp, obs.indoor_air_temp if obs.mass_temp is None else obs.mass_temp]
+        T = len(flexibility.intervals)
+        A, B, w = np.zeros((T, 2, 2)), np.zeros((T, 2)), np.zeros((T, 2))
+        q_lo, q_hi, q_base, q_cap = (np.zeros(T) for _ in range(4))
+        soft_lo, soft_hi = np.full(T, -np.inf), np.full(T, np.inf)
+        y_ref = np.full(T, np.nan)
+        for t, iv in enumerate(flexibility.intervals):
+            r = iv.response
+            Ad, Gd = etp.step_matrices(r.duration_h)
+            unit = Gd @ etp.hvac_forcing(1.0)          # response to 1 Btu/h of heat to the air
+            A[t], w[t] = Ad, Gd @ r.forcing_off
+            q_base[t] = iv.q_baseline_kw
+            if r.heat_per_kw != 0.0 and r.q_capacity_kw > 0.0:
+                B[t], q_cap[t] = unit * r.heat_per_kw, r.q_capacity_kw
+                participating = (definition.cooling_participating if iv.mode == HVACMode.COOLING
+                                 else definition.heating_participating)
+                q_lo[t], q_hi[t] = (0.0, r.q_capacity_kw) if participating else (q_base[t], q_base[t])
+                band, margin = iv.comfort_band, definition.deadband / 2.0
+                soft_lo[t] = min(band.lower + margin, band.setpoint)
+                soft_hi[t] = max(band.upper - margin, band.setpoint)
+                y_ref[t] = band.setpoint
+            elif iv.mode == HVACMode.HEATING and abs(unit[0]) > 1e-12:
+                # gas heat: replay the heat that held the baseline
+                free_end = (Ad @ r.x0 + w[t])[0]
+                w[t] = w[t] + unit * (iv.baseline_end_temp - free_end) / unit[0]
+        scale = definition.range_low_limit + definition.range_high_limit
+        return FlexibilityEnvelope(
+            horizon=flexibility.horizon, x0=x0, A=A, B=B, w=w, C=[1.0, 0.0],
+            q_lo=q_lo, q_hi=q_hi, q_base=q_base, q_capacity=q_cap,
+            hard_lo=-np.inf, hard_hi=np.inf, soft_lo=soft_lo, soft_hi=soft_hi,
+            y_ref=y_ref, y_scale=scale if scale > 0.0 else 1.0,
+            price_weight=definition.slider, output_name="indoor_air_temp", output_unit="degF")
 
     def _define_interval(self, etp, definition, x, weather, house, t0, t1, dt_h, n_substeps, initial):
         substep_minutes = dt_h * 60.0
@@ -1390,7 +1457,7 @@ class HVACActuator(Actuator[HVACSetpointCommand]):
 
 
 # ---------------------------------------------------------------------------
-# Task 1: observers (and actuators)
+# Observers (and actuators)
 # ---------------------------------------------------------------------------
 
 class HVACObserver(Observer[HVACObservation]):
@@ -1670,7 +1737,7 @@ class StatisticalStubHVACObserver(HVACObserver):
 # ---------------------------------------------------------------------------
 
 class HVACAgentStub(DeviceAgent[HVACDefinition, HVACObservation, HVACFlexibility, HVACSetpointCommand]):
-    """HVAC agent: Observe (Task 1), Define Flexibility (Task 2), and control.
+    """HVAC agent: Observe, Define Flexibility, and control.
 
     The market cycle comes from abstractions.DeviceAgent. After clearing, the
     agent converts the cleared quantity (average HVAC kW over the interval)
@@ -1692,6 +1759,8 @@ class HVACAgentStub(DeviceAgent[HVACDefinition, HVACObservation, HVACFlexibility
         actuator (HVACActuator, optional): Defaults to the observer if it can
             act (PhysicsStubHVACObserver). Required to apply commands.
         forecasts (ForecastBundle, optional): Default weather and house forecasts.
+        planner (planner.Planner, optional): Plans DA bids over the envelope
+            (see abstractions.DeviceAgent).
     """
 
     def __init__(self,
@@ -1702,8 +1771,9 @@ class HVACAgentStub(DeviceAgent[HVACDefinition, HVACObservation, HVACFlexibility
                  bidder: bidding.PreferenceBidder | None = None,
                  controller: HVACSetpointController | None = None,
                  actuator: HVACActuator | None = None,
-                 forecasts: ForecastBundle | None = None):
+                 forecasts: ForecastBundle | None = None,
+                 planner: "Planner | None" = None):
         super().__init__(name, definition, observer,
                          flexibility_model or HVACFlexibilityModel(),
                          controller or HVACSetpointController(definition),
-                         bidder=bidder, actuator=actuator, forecasts=forecasts)
+                         bidder=bidder, actuator=actuator, forecasts=forecasts, planner=planner)

@@ -1,8 +1,20 @@
 # What is an agent?
 
-Fundamentally, the device agent is responsible for probing the device, retreiving the physical device state, and then using that information to define the agent's available flexibility to bid into the market. 
+Fundamentally, the device agent is responsible for probing the device, retrieving the physical device state, and then using that information to define the agent's available flexibility to bid into the market. 
 
-The customer preference curve and the price/quantity bid curve should not depend on the specific device, and should therefore be separate functions from the agents themselves. So the device agent really only needs to do two things, *1. Observe*, and *2. Define Flexibility*. The output flexibility can then be sent to the preference curve agent, which sends its output to the price/quantity bid curve agent. 
+The customer preference curve and the price/quantity bid curve should not depend on the specific device, and should therefore be separate functions from the agents themselves. So the device agent really only needs to do two things, *1. Observe*, and *2. Define Flexibility*. The output flexibility is then passed to the preference curve script (`preference_curve.py`), whose output goes to the price/quantity bid curve script (`bid_formulation.py`).
+
+After the market clears, the agent also turns its cleared quantity into a device command (a thermostat setpoint, a charge rate). That translation lives in a separate controller, not in Functions 1 and 2 (see [After Clearing: Control Translation](#after-clearing-control-translation)).
+
+In code, every agent is an `abstractions.DeviceAgent` that composes one part per step:
+
+Step | Part (`abstractions.py`) | HVAC | EV
+-- | -- | -- | --
+1. Observe | `Observer` | `GridLABDHVACObserver`, `PhysicsStubHVACObserver`, `StatisticalStubHVACObserver` | `GridLABDEVObserver`, `PhysicsStubEVObserver`, `StatisticalStubEVObserver`
+2. Define Flexibility | `FlexibilityModel` | `HVACFlexibilityModel` | `EVFlexibilityModel`
+Preference and bid | `bid_formulation.PreferenceBidder` (device-agnostic) | same | same
+Control translation | `Controller` | `HVACSetpointController` | `EVChargeController`
+Write to the device | `Actuator` | `GridLABDHVACActuator`, or the physics stub | `GridLABDEVActuator`, or the physics stub
 
 ## Agent Function 1: Observe 
 *Send signal to device to retrieve current physical state*
@@ -12,7 +24,7 @@ The customer preference curve and the price/quantity bid curve should not depend
  -| Physics-Based (Full) |	Stub
 -- | -- | --
 Function | reads GridLAB-D object state | "reads" approximate physical model of device or defines statistical approximation
-Method | HELICS/FNCS messager to retrieve GridLAB-D Object State	| 1. Agent-based approximation, or <br/> 2. Statistical approximation (i.e., ReStock)
+Method | HELICS/FNCS messager to retrieve GridLAB-D Object State	| 1. Agent-based approximation, or <br/> 2. Statistical approximation (i.e., ResStock)
 
 ### Required Inputs:
 
@@ -24,6 +36,8 @@ EV Charger	| SoC, charge rate, power draw, arrival time
 Battery	| SoC, capacity, charge/discharge rate, device temp
 PV	| `pv_kw` (real power generation)
 
+Implemented as `HVACObservation` (also the mode, both setpoints, and the mass temperature when the source provides it) and `EVObservation` (also whether the vehicle is plugged in, and the expected departure). Every observation also carries `timestamp`, `source` (GridLAB-D, physics stub or statistical stub), per-field `uncertainty` (statistical stubs only) and `power_kw` (the `abstractions.DeviceObservation` contract).
+
 
 ## Agent Function 2: Define Flexibility 
 *Given (1. Observe), define possible operating profile and corresponding amenity*
@@ -32,24 +46,32 @@ Contains an approximate physical model of the device to project possible outputs
 
 ### Required Inputs: 
 
-1. Observations and...
+1. Observations,
+2. the device definition (fixed constraints, below), and
+3. exogenous forecasts, passed in a `ForecastBundle`: weather and house conditions for the HVAC, none for the EV (its travel schedule is part of its definition).
 
 Device |	Definitions/Constraints
 -- | --
 HVAC	| Slider setting, deadband, thermal mass, fuel type, air exchange
 Water Heater	| Tank volume, fuel type, efficiency
-EV Charger	| Max/Min power draw, EV capacity, schedule
+EV Charger	| Max/Min power draw, EV capacity, schedule, charge curve, departure requirement
 Battery	| Min/Max SoC, charge/discharge efficiency, operating mode (reserve, bill savings, etc.), 
 PV	| Array size, generating efficiency, irradiance, etc.
 
 ### Outputs:
 *Universal regardless of agent device*
 
+One set per interval of the market horizon (48 hourly intervals for the day-ahead market, one 5-minute interval for real time). Powers are averages over the interval, consumption positive (V2G discharge is negative).
+
+For one interval from the observed state (real time), these outputs are exact. Over a multi-hour horizon they are not jointly feasible: each hour's range assumes the earlier hours ran at baseline, so a device cleared at its Q_min hour after hour leaves its comfort band. For day-ahead bids, use the multi-period envelope and planner instead (see [Multi-period flexibility](#multi-period-flexibility-envelope-and-planner)).
+
 Parameter	| Definition
 -- | --
 Quantity range [Q_min, Q_max] | 	 the minimum and maximum electrical power the device could consume in the upcoming market interval.
-Amenity mapping |	A function or table mapping each feasible power level to an amenity metric (e.g., predicted indoor temperature deviation from setpoint).
+Amenity mapping |	A table mapping power levels to an amenity metric (e.g., predicted indoor temperature deviation from setpoint). It spans the device's whole physical range, not only [Q_min, Q_max], so it also shows what leaving the feasible range costs.
 Baseline operating point |	The power level the device would consume if it were simply tracking the customer's desired amenity setpoint with no price consideration.
+
+Each interval also reports the device's rated power (`q_capacity_kw`) and whether it offers any flexibility (`is_transactive()`). The `abstractions.IntervalFlexibility` contract converts it to the device-agnostic `bid_formulation.Flexibility` the bid scripts take.
 
 
 ## Separate from Agents: Define Customer Preference
@@ -73,7 +95,13 @@ where the elasticity ε is derived from k. The mapping k → ε must satisfy:
 
 A reasonable mapping is $ε = ε_max · f(k)$ where $f$ is monotonically increasing (linear, exponential, or logistic depending on desired sensitivity).
 
-*Note: unlikely to be linear, but worth inculding in documentation. -Dan*
+*Note: unlikely to be linear, but worth including in documentation. -Dan*
+
+As implemented, the curve is a *shifted* isoelastic, $Q(P) = (Q_0 + s)(P/P_0)^{-ε} - s$, which still passes through $(P_0, Q_0)$:
+* $s > 0$ keeps the curve responsive when $Q_0$ is zero (an HVAC that's off, an EV that's full), and allows ranges that include negative quantities (V2G, batteries). `min_reference_fraction` sets the smallest $Q_0 + s$ as a fraction of the device's capacity; 0 gives the pure isoelastic curve.
+* $f$ is `linear`, `exponential` or `logistic` (`ElasticityShape`).
+* $P_0$ is the mean of the price forecast, each interval's own forecast price, or a fixed price (`ReferencePrice`). Real-time bids reuse the $P_0$ of the day-ahead bid for the same hour.
+* $k$ comes from `preference_k` in the agent's configuration. Without it, `PreferenceParameters.from_config` falls back to `default_k`; the example passes the device slider.
 
 ## Separate from Agents: Bid Formulation
 *Create price-quantity bid curve for market submission, based on defined flexibility and customer preference curve*
@@ -82,8 +110,30 @@ A reasonable mapping is $ε = ε_max · f(k)$ where $f$ is monotonically increas
 
 This can take place in a separate script, as bid formulation is device-agnostic. This also allows easy modification or implementation of a new bid formulation strategy, without having to modify each agent individually. 
 
+`PreferenceBidder` runs both scripts for one device: it builds the preference curves from the agent's `market_flexibility()` and samples them into bids. `BidConfig` sets the bid structure: any number of points, piecewise-linear or step (block) bids, and how the sampling prices are chosen. The agent reads a cleared bid only through `bid_to_quantity`, so it works with any structure.
+
+
+## After Clearing: Control Translation
+*Turn the cleared quantity into a device command*
+
+The cleared quantity is the device's average power over the interval. A `Controller` turns it into a command, using what the flexibility model stored about the interval, and an `Actuator` writes the command (to GridLAB-D, or to the physics stub). Intervals with no flexibility, and `release()`, get the controller's `customer_command`, which leaves the device to the customer.
+
+Device | Controller | Command
+-- | -- | --
+HVAC | `HVACSetpointController`. Default (`THERMOSTAT_SIMULATION`): simulates the deadband thermostat over the interval and searches for the setpoint whose average power is closest to the cleared quantity without exceeding it. `END_TEMPERATURE`: the exact inverse of the flexibility model, ignoring deadband cycling. | Cooling and heating setpoints (`HVACSetpointCommand`)
+EV | `EVChargeController`: finds the charge-rate cap whose delivered energy, along the charge curve, matches the cleared energy; rounds it to the charger's minimum rate or fixed levels without falling below the Q_min path. V2G discharges at a constant rate. | Charge rate (`EVChargeCommand`)
+
+Market cycles (`DeviceAgent`):
+* **Real time:** `formulate_bid_rt` → `clear_rt(price)` every interval.
+* **Day-ahead only:** `formulate_bid_da` hourly → `clear_da(prices)` → `dispatch_da` every control step. `dispatch_da` re-observes the device and redefines flexibility from the current state, so the command doesn't rely on the day-ahead assumption that earlier hours ran at baseline. The EV never dispatches below its current Q_min.
+* **Quantity only:** `apply_cleared_quantity(interval, kW)`.
+
+Inside a simulation, the DSO (`dso.py`) calls these for every hosted agent; see [dso_structure.md](dso_structure.md).
+
 
 ## Previous Work
+
+*This section is the review written before the stubs were built, kept for reference. What was actually built is in [Redesign Decisions](#redesign-decisions); [How the recommendations landed](#how-the-recommendations-landed) maps one to the other.*
 
 Looking first at the HVAC agent, we have a few agent designs to compare and build from as a foundation. They are 1. the original DSOT agent, 2. Trevor's redesign from last FY, and 3. Nathan's AI-agent redesign of the full TESP functionality based on Trevor's curve_and_agent redesign architecture. 
 
@@ -202,6 +252,24 @@ I'd still keep the sweep as an optional method="setpoint_sweep" so the results c
 * Decide where the slider belongs. Here the slider sets how wide the comfort band is. If the preference-curve script also uses it (or uses k for the same purpose), the customer's preference gets counted twice. It should be clear which script owns what.
 * Fit the output into the existing types. I'd add an optional amenity_map field to the shared FlexibilityEnvelope rather than create a separate type. Existing consumers like PreferenceCurve keep working, and the Q_min_p50/p90/p99 fields are already there for when the statistical stub supplies uncertainty.
 
+#### How the recommendations landed
+
+Recommendation | Status
+-- | --
+Swappable observers, one flexibility model | Done: `Observer` implementations for GridLAB-D, the physics stub and the statistical stub (placeholder).
+Observations separate from definitions | Done: `HVACObservation` / `HVACDefinition`, `EVObservation` / `EVDefinition`.
+Device-agnostic amenity map | Done: `(q_kw, amenity)` points plus the metric name and unit; the bid scripts see only `bidding.Flexibility`.
+Short-circuit when there's no flexibility | Done differently: the fixed operating point is the modeled power, not the measured kW. That is 0 kW with no equipment for the needed mode or with gas heat, and the setpoint-tracking power when the mode isn't participating.
+Comfort band from the slider; exploit linearity | Done as proposed. Q_min/Q_max are generalized to "every power whose comfort violation is within the metric's tolerance of the smallest achievable", which equals the band edges for the end-of-interval metric.
+Keep the 5-setpoint sweep as `method="setpoint_sweep"` | Not done.
+GridLAB-D read path (`system_mode`, `hvac_load` in kW, property names) | Done in `GridLABDHVACObserver`.
+Original DSO+T physics | Done; parity tests pin UA, CA, CM, HM, the solar factor and the design capacities.
+Control translation in its own component | Done: `HVACSetpointController` / `EVChargeController` behind the `Controller` interface (classes in the stub modules, not a separate module).
+`mass_temp=None` for statistical stubs | Done: the model assumes the mass is at the air temperature.
+Perturb the stub's parameters | Done: `parameter_scaling` on both physics stubs.
+Decide who owns the slider | **Decided:** the slider sets the comfort band and the comfort weight in the DA planner. **Still to do:** the example also passes the slider as the preference factor k (`default_k=definition.slider`), which sets how steep each hour's bid is. Set `preference_k` in the configuration to make k independent.
+Amenity map on a shared `FlexibilityEnvelope` | Done differently: the `abstractions.IntervalFlexibility` contract produces `bidding.Flexibility` for one interval, and the multi-period `abstractions.FlexibilityEnvelope` (a linear state model, not an amenity map) covers the DA horizon. No p50/p90/p99 uncertainty fields yet; add them when the statistical stubs need them.
+
 
 # Redesign Decisions
 
@@ -216,9 +284,55 @@ I'd still keep the sweep as an optional method="setpoint_sweep" so the results c
 * Both work regardless of where the observation came from. If a forecast is finer or coarser than the market interval, the code averages over each interval, and it raises an error if the horizon runs past the end of a forecast.
 
 ### The horizon is day-ahead now and real-time later.
-* MarketHorizon.day_ahead(t) gives 48 one-hour intervals. HVACAgentStub.update(sim_time, weather, house) observes the device and then defines flexibility, and you call it every hour with fresh forecasts.
+* MarketHorizon.day_ahead(t) gives 48 one-hour intervals. `agent.update(sim_time, horizon=None, forecasts=None)` observes the device and then defines flexibility (over the day-ahead horizon by default). You call it every hour, with fresh forecasts either passed in or set on `agent.forecasts`.
 * MarketHorizon.real_time(t) gives one 5-minute interval and runs through the same code.
-* Each hour's flexibility assumes the earlier hours run at their baseline. Effects that span hours, like pre-cooling and then coasting, aren't modelled. The docstring says so.
+* Each hour's flexibility assumes the earlier hours run at their baseline. Effects that span hours, like pre-cooling and then coasting, aren't modelled. The docstring says so. With a planner, DA bids come from the envelope instead, which does model them (next section).
+
+### Multi-period flexibility: envelope and planner
+*Added after the team review of how flexibility is expressed for multi-hour (DA) bids.*
+
+**The problem.** The per-interval outputs (Q_min, Q_max, baseline per hour) don't describe what a device can do over 48 hours, because each hour depends on what the earlier hours did. Measured on the five example houses: putting every hour at its own Q_min leaves the comfort band in 47 of 48 hours, by up to 18.5 °F (by up to 10.6 °F at Q_max). The bids also weren't planned against the price forecast: each hour's curve was anchored at the baseline. DSO+T's agents instead optimized their own schedule against the price forecast, then bid around it.
+
+**Envelope (`abstractions.FlexibilityEnvelope`).** The flexibility data object for multi-period use: a linear state model over the horizon, x_{t+1} = A_t x_t + B_t q_t + w_t, with:
+* power limits q_lo ≤ q_t ≤ q_hi;
+* physical limits (hard) and customer requirements (soft) on an output y = C x;
+* state-dependent power limits ("power cuts").
+
+Any schedule that meets them is feasible for the device, so planners, bidders, aggregators, or entities sending control signals can all work from it. `FlexibilityModel.define_envelope` builds it from the per-interval flexibility.
+
+Device | State and output | Soft requirement | Notes
+-- | -- | -- | --
+HVAC | [indoor air, mass] temperature; output the indoor temperature at each hour's end | Comfort band from the slider, narrowed by half the deadband on each side (the thermostat swings that far around any setpoint) | Exact two-node ETP over the hour. Mode and heat-pump COP per hour come from the baseline trajectory. Gas heat holds the baseline; no limits while uncontrolled.
+EV | Stored energy | Departure target (from the slider for `slider_based`) | Trip energy drained at departure; soc_max as a hard limit. The charge-curve taper becomes power cuts, sampled at the curve's kinks: never above the curve, and within 5% of it. V1G only for now.
+
+**Planner (`planner.Planner`).** One LP per device per DA market, chosen together:
+1. **The plan** Q_opt[t]. It minimizes the DSO+T-style objective: slider × normalized price × power + 0.1 × the comfort deviation normalized by the band width, plus a large penalty on soft-limit violations. DSO+T squared the comfort deviation; it is linear here so the problem stays an LP.
+2. **A jointly feasible box** [lo_t, hi_t] around the plan. *Every* combination of hourly quantities inside it meets every limit, including the comfort band, and never does worse than the plan where a limit is out of reach. A linear constraint's worst case over a box is at a corner and is linear in the box edges, so this is exact.
+3. **A small value on box width** (`flexibility_weight`, default 0.05). A price-optimal plan uses all the comfort margin itself, e.g. coasting to the band edge at the peak, which leaves no box for the market. The weight trades a little of the plan's value for room around it. Width is valued in tiers (every hour gets some before any gets a lot) and weighted toward nearer hours.
+
+Each hour's DA bid then passes through (forecast price, Q_opt[t]) and stays within the box. RT bids anchor on the plan's quantity for the current hour instead of the baseline, so real time doesn't undo pre-cooling or delayed charging. Without a planner, agents bid as before.
+
+**Solver.** Pyomo with the solver PySO uses: `PSST_SOLVER`, default CBC. This needs `coin-or-cbc` (in `pixi.toml`, and now installed in `win-tesp12`); on Windows, `cbc.exe` is in the environment's `Library\bin`, which is on PATH once the environment is activated. Without the solver, the planner logs a warning and falls back to baseline bids. Its tests are skipped.
+
+**Results on the example** (`run_case.py --planner`, 5 houses, 2 days, against per-interval bidding):
+
+Metric | Per-interval | Planner
+-- | -- | --
+Total bills | $124.54 | $92.45 (−26%)
+Load-weighted price | 0.143 $/kWh | 0.114 $/kWh
+Congested 5-minute intervals | 103 | 24
+Evening (19:00) mean price | 0.243 $/kWh | 0.137 $/kWh
+Time above comfort band | 0.2% | 0.3% (worst 1.2 °F)
+EV state of charge at departure | 0.95–0.99 | 0.85–0.99 (every target met)
+Run time | 28 s | 123 s
+
+EV charging moves from 17:00–21:00 to overnight. EVs now charge to their departure target plus what's cheap, instead of to full on arrival.
+
+**Calibration to check:**
+* **`flexibility_weight` (0.05).** It sets how much of the forecast savings to give up for room around the plan. On example house 1: 0 keeps all the savings with almost no box; 0.05 keeps about two-thirds, with a 0.4 kW average box. A box must survive every hour at its edge at once, so it is much narrower than the old per-hour ranges (about 2 kW), which were never jointly feasible.
+* **`comfort_gain` (0.1, from DSO+T).** With the linear comfort term, plans tend to go all the way to the band edge when price pays for it.
+* **Run time.** About 0.2 s per device per DA market, mostly the CBC process. That is fine for the example; for thousands of devices over a year it needs parallel agents, or an in-process solver (e.g. HiGHS through `PSST_SOLVER`).
+* **Herding.** Every EV sees the same price forecast, so they all plan the same cheap hours. All 24 congested intervals in the planner run are on the first night (00:00 and 05:00); the per-interval run's congestion was at 18:00–20:00 on both days and 00:00–03:00 on the first night. The next DA forecast spreads them out, but a planner that knows other devices plan too (or an aggregator over envelopes) would avoid it.
 
 ### The amenity metric is configurable.
 * HVACFlexibilityModel("end_of_interval_deviation") is the default, measured in °F.
@@ -229,8 +343,9 @@ I'd still keep the sweep as an optional method="setpoint_sweep" so the results c
 * GridLABDHVACObserver reads the GridLAB-D house.
 * PhysicsStubHVACObserver runs its own small house model with deadband cycling. parameter_scaling (for example {"UA": 1.1}) makes it differ from the agent's model so the agent isn't predicting a house it knows perfectly.
 * StatisticalStubHVACObserver is an interface only until the ResStock data is imported.
+* The EV has the same three (`GridLABDEVObserver` reads `evcharger_det`; `PhysicsStubEVObserver` follows the travel schedule; `StatisticalStubEVObserver` is a placeholder). Both physics stubs are also their device's actuator.
 
-### Choices I made that you should check
+### Choices I made that you should check (HVAC)
 * The amenity map covers the whole range [0, capacity], not just [Q_min, Q_max]. My first version covered only the feasible range. That made the degree-minutes map all zeros, and the end-of-interval map just repeated the two comfort-band edges every hour. The map now always includes exact points at Q_min, the baseline and Q_max. Points outside the feasible range show what it costs to leave the comfort band. An example for one afternoon hour (the "Penalty" column is degree-minutes outside the band):
 
 Power (kW)	| 0.0	| 1.22 (Q_min)	| 1.66 (baseline)	| 1.92 (Q_max)	| 3.99 (capacity)
@@ -246,14 +361,28 @@ Degree-minutes outside band	| 132	| 0	| 0	| 0	| 254
 
 #### What I verified and found
 * Parity with DSO+T. UA, CA, CM, HM, the solar factor and both design capacities match the original HVACDSOT exactly for gas, heat pump and resistance heating. The test pins those values.
-dsot/hvac_agent.py can't be imported at all. obj_rule is annotated with ConcreteModel, which the file never imports (line 2430). I worked around it only in a throwaway script to get the reference numbers.
+* dsot/hvac_agent.py can't be imported at all. obj_rule is annotated with ConcreteModel, which the file never imports (line 2430). I worked around it only in a throwaway script to get the reference numbers.
 * The existing curve_and_agent/gridlabd_interface.py has the problems I suspected. I confirmed them with gridlabd --modhelp, and the new observer avoids all three:
-hvac_load is already in kW, so the /1000 there is wrong.
-power_state is only ON/OFF, so the mode it derives is always "off". system_mode is the right property.
-* The capacitance and conductance properties are actually named air_heat_capacity, mass_heat_capacity, mass_heat_coeff and UA, so its reads always fall back to defaults.
+    * hvac_load is already in kW, so the /1000 there is wrong.
+    * power_state is only ON/OFF, so the mode it derives is always "off". system_mode is the right property.
+    * The capacitance and conductance properties are actually named air_heat_capacity, mass_heat_capacity, mass_heat_coeff and UA, so its reads always fall back to defaults.
+
+### EV agent (`ev_agent_stub.py`)
+* **Flexibility from two trajectories per plugged-in window.**
+    * Q_min follows the lowest feasible state of charge: charge as late as possible (V2G: discharge as early as possible) while still meeting every departure target. Any schedule at or above Q_min in every interval therefore meets every target.
+    * Q_max is charging at the maximum rate from that lowest state. It isn't achievable in every interval at once, because the vehicle stops charging when full.
+    * The baseline is uncontrolled charging: full rate from plug-in until full, as in DSO+T `get_uncntrl_ev_load`.
+* **Charge curves.** DSO+T assumed a constant charge rate. Here the maximum charging power depends on state of charge. The default is `generic_taper` (full power to 80%, then a linear taper to 20% of full power at 100%; illustrative, not calibrated). `constant` reproduces DSO+T. A vehicle-specific curve can be given in kW or as a fraction of the charger rating, inline or from a .json/.csv file.
+* **Departure requirement** (`boundary_cond`, as in DSO+T): `full`, `just_enough` (the reserve plus the trip with a 20% margin), or `slider_based`, which moves from full (slider 0) to just enough (slider 1). If the target can't be reached, Q_min becomes full-rate charging and a warning is logged.
+* **Amenity metrics:** `departure_soc` (default, the best state of charge reachable at the next departure) or `energy_buffer` (stored energy above the lowest feasible trajectory).
+* **Charger limits:** `min_charge_kw` (e.g. the J1772 6 A minimum) and fixed `charge_levels`; the controller rounds to them without falling below the Q_min path.
+* **Scope.** Only home charging is modeled, as in the DSO+T EV agent. The trip energy is drained at departure. The GridLAB-D actuator clips V2G (negative) rates to 0 unless `allow_negative=True`, since `evcharger_det` may not support discharge.
+* **No tests of its own yet.** `test_abstractions.py` and `test_dso.py` run it through the market cycle, but its flexibility and controller math aren't pinned the way the HVAC stub's are.
 
 
-## Bid Formualtion Comparison
+## Bid Formulation Comparison
+
+*How the legacy DSO+T agents (`dsot/*_agent.py`) form their bids, compared while planning a shared bid script.*
 
 | | Battery | EV | HVAC | Water heater |
 |---|---|---|---|---|
@@ -290,11 +419,16 @@ battery_agent.py
 `hvac_agent.py` and `water_heater_agent.py`.
 
 ### Things to check with the isoelastic approach
-* Q₀ = 0 breaks the curve. An HVAC that's off or an EV that's full has Q₀ = 0, and Q₀(P/P₀)^-ε is then 0 at every price. You'll need a floor value or a rule to fall back to a vertical bid.
-* Batteries and V2G go negative. The isoelastic form only works for positive quantities. You could shift the axis (Q' = Q + Rd) or model charging and discharging as separate curves.
-* Four points is a coarse fit. I couldn't see the retail market code, so I don't know whether it requires exactly 4 points. If it accepts N points, isoelastic_bid(n_points=...) will follow the curve much more closely.
+All three are now handled in `preference_curve.py` and `bid_formulation.py`:
+* ~~Q₀ = 0 breaks the curve.~~ An HVAC that's off or an EV that's full has Q₀ = 0, and Q₀(P/P₀)^-ε is then 0 at every price. **Handled:** the shift s (`min_reference_fraction` > 0, default 0.1) keeps the curve responsive. With `min_reference_fraction` = 0 the interval falls back to a vertical bid at Q₀.
+* ~~Batteries and V2G go negative.~~ The isoelastic form only works for positive quantities. **Handled:** s is always at least −Q_min, so every feasible quantity stays above the curve's asymptote −s.
+* ~~Four points is a coarse fit.~~ **Handled:** the MO accepts bids with any number of points, and `BidConfig.n_points` sets how many (`pad_to_n_points` still produces exactly n points for fixed-size markets such as the DSO+T 4-point market).
 
-### Existing Public Methods (Signatures Unchanged)
+### Proposed refactor of the legacy agents (not applied)
+
+*The two sections below describe moving the legacy DSO+T agents in `dsot/` onto `bid_formulation.py`'s linear path (`build_bid`, `formulate_bid_da`, `DAtoRTInterpolator`, `bid_to_quantity`). The linear path exists, but none of the legacy agents use it yet: they still form and clear their own bids, and the fixes listed under "Behavior Changes" are not in their results.*
+
+#### Existing Public Methods (Signatures Unchanged)
 
 | Agent | Method (unchanged signature) | New body calls |
 |---|---|---|
@@ -313,9 +447,9 @@ battery_agent.py
 
 If anything outside the agents reads `RT_minute_count_interpolation` or `previous_Q_RT` directly, keep them as properties that point at `self.rt_interp`.
 
-### Behavior Changes and Checks
+#### Behavior Changes and Checks
 
-These bug fixes change results on purpose, so a regression run won't match the old output exactly:
+These bug fixes would change results on purpose, so a regression run wouldn't match the old output exactly:
 
 * HVAC slope (fix #4): the slope now depends on the slider. Before, it was effectively -ΔP/hvac_kw for any slider above 0, so low-slider houses will now bid more steeply.
 * Battery deadband (fix #7): profit_margin is now divided by 100 to match the EV. With your test values, the battery deadband grows about 1.5× (×1.07 instead of ×8.2 on a 0.001-scaled factor), so it's still small. If you'd rather keep the battery's raw units, drop the /100.

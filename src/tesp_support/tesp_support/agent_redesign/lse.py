@@ -86,7 +86,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 import numpy as np
 
 from tesp_support.agent_redesign.mo import ClearingType, DemandCurve, SupplyCurve, clear_curves
-from tesp_support.agent_redesign.do import DistributionSystemOperator
+from tesp_support.agent_redesign.do import DistributionOwner
 
 __all__ = [
     "Tariff", "WholesalePriceForecaster", "TrialClearing", "InflexibleLoadEstimator",
@@ -509,7 +509,7 @@ class LoadServingEntity:
         return [float(self.tariff.retail(self.forecaster.price(quantity_kw, t.weekday(), t.hour))) for t in times]
 
     # ---- LSE -> MO ---------------------------------------------------------
-    def supply_curve(self, wholesale_price: float, do: DistributionSystemOperator,
+    def supply_curve(self, wholesale_price: float, do: DistributionOwner,
                      time: Optional[dt.datetime] = None) -> SupplyCurve:
         """Supply offered to the retail market for one interval.
 
@@ -522,13 +522,13 @@ class LoadServingEntity:
         prices = np.minimum(base + do.network_price_adder(q), max(self.retail_price_cap, base))
         return SupplyCurve(q, prices, do.capacity_kw, base)
 
-    def supply_curve_rt(self, do: DistributionSystemOperator, time: Optional[dt.datetime] = None) -> SupplyCurve:
+    def supply_curve_rt(self, do: DistributionOwner, time: Optional[dt.datetime] = None) -> SupplyCurve:
         """Supply curve for the RT interval, from the latest RT trial clearing."""
         if self.trial_rt is None:
             raise RuntimeError(f"{self.name}: trial_clear_rt() must run before supply_curve_rt()")
         return self.supply_curve(self.trial_rt.price, do, time)
 
-    def supply_curves_da(self, do: DistributionSystemOperator, window_start: dt.datetime) -> List[SupplyCurve]:
+    def supply_curves_da(self, do: DistributionOwner, window_start: dt.datetime) -> List[SupplyCurve]:
         """Supply curve for each DA hour, from the latest DA trial clearing."""
         if not self.trial_da:
             raise RuntimeError(f"{self.name}: trial_clear_da() must run before supply_curves_da()")

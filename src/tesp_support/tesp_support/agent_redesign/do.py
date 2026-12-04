@@ -30,9 +30,9 @@ Where the DSO+T functionality came from:
 =======================================  ===========================================
 DSO+T                                    Here
 =======================================  ===========================================
-``DSOMarket.set_total_load``,            ``DistributionSystemOperator.set_substation_load``
+``DSOMarket.set_total_load``,            ``DistributionOwner.set_substation_load``
 ``set_ref_load``
-``DSOMarket.set_ind_load``               ``DistributionSystemOperator.set_industrial_load``
+``DSOMarket.set_ind_load``               ``DistributionOwner.set_industrial_load``
 ``gld_load`` rolling list in             ``sample_substation_load``,
 ``substation.py``                        ``substation_load_mean_kw``
 ``site_agent`` meters / ``site_da_*``    ``register_meter``, ``read_meter``, ``meters``
@@ -77,7 +77,7 @@ from tesp_support.api.parse_helpers import parse_kw
 
 __all__ = [
     "TransformerParameters", "PopulationModel", "Meter", "CapacityCheck",
-    "DistributionSystemOperator",
+    "DistributionOwner",
 ]
 
 logger = logging.getLogger(__name__)
@@ -236,7 +236,7 @@ class CapacityCheck:
 
 
 # ============================================================== DO
-class DistributionSystemOperator:
+class DistributionOwner:
     """Distribution System Owner/Operator (DO).
 
     Args:
@@ -302,7 +302,7 @@ class DistributionSystemOperator:
                          name: str,
                          dso_config: Mapping[str, Any],
                          retail_config: Mapping[str, Any],
-                         site_agents: Optional[Mapping[str, Mapping[str, Any]]] = None) -> "DistributionSystemOperator":
+                         site_agents: Optional[Mapping[str, Mapping[str, Any]]] = None) -> "DistributionOwner":
         """Builds a DO from the DSO+T agent dictionary.
 
         Optional DSO keys not in DSO+T: ``transformer_pricing`` ('average',
@@ -460,5 +460,5 @@ class DistributionSystemOperator:
         return [m.meter_id for m in self.meters.values() if m.participating]
 
     def __repr__(self) -> str:
-        return (f"DistributionSystemOperator({self.name!r}, capacity_kw={self._capacity_kw:.1f}, "
+        return (f"DistributionOwner({self.name!r}, capacity_kw={self._capacity_kw:.1f}, "
                 f"meters={len(self.meters)}, degradation={self.transformer_degradation})")

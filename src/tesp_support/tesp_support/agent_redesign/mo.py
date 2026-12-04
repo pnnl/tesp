@@ -72,7 +72,7 @@ from tesp_support.agent_redesign import bid_formulation as bidding
 
 __all__ = [
     "ClearingType", "DemandCurve", "SupplyCurve", "ClearingResult", "Participant",
-    "clear_curves", "RetailPriceForecast", "DistributionMarketOperator",
+    "clear_curves", "RetailPriceForecast", "MarketOperator",
 ]
 
 logger = logging.getLogger(__name__)
@@ -291,7 +291,7 @@ class _Book:
     results: List[ClearingResult] = field(default_factory=list)
 
 
-class DistributionMarketOperator:
+class MarketOperator:
     """Distribution Market Operator (MO): runs the retail market.
 
     Market cycle (both horizons)::
@@ -348,7 +348,7 @@ class DistributionMarketOperator:
         self._da = _Book(n_intervals=window_length)
 
     @classmethod
-    def from_dsot_config(cls, name: str, retail_config: dict, default_weight: float = 1.0) -> "DistributionMarketOperator":
+    def from_dsot_config(cls, name: str, retail_config: dict, default_weight: float = 1.0) -> "MarketOperator":
         """From a DSO+T ``Retail_<n>`` market configuration."""
         return cls(name, float(retail_config["pricecap"]),
                    num_samples=int(retail_config.get("num_samples", 1000)),
@@ -522,5 +522,5 @@ class DistributionMarketOperator:
         return None if book.start is None else book.start + dt.timedelta(hours=interval)
 
     def __repr__(self) -> str:
-        return (f"DistributionMarketOperator({self.name!r}, participants={len(self.participants)}, "
+        return (f"MarketOperator({self.name!r}, participants={len(self.participants)}, "
                 f"price_cap={self.price_cap})")

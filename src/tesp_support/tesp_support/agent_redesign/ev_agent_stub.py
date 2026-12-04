@@ -96,7 +96,7 @@ import json
 from abc import abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from pathlib import Path
@@ -112,6 +112,7 @@ from tesp_support.agent_redesign.abstractions import (
     Controller,
     DeviceAgent,
     DeviceFlexibility,
+    FlexibilityEnvelope,
     FlexibilityModel,
     ForecastBundle,
     GridLABDConnection,
@@ -119,8 +120,12 @@ from tesp_support.agent_redesign.abstractions import (
     MarketHorizon,
     ObservationMode,
     Observer,
+    PowerCut,
     scaled_definition,
 )
+
+if TYPE_CHECKING:
+    from tesp_support.agent_redesign.planner import Planner
 
 logger = logging.getLogger(__name__)
 
@@ -855,6 +860,107 @@ class EVFlexibilityModel(FlexibilityModel[EVObservation, EVDefinition, EVFlexibi
         """Defines flexibility for every interval of the horizon. Needs no
         forecasts: the travel schedule is part of the definition."""
         d = definition
+        plans = self._plans(observation, d, horizon)
+        intervals = [self._define_interval(d, plans, t0, t1) for t0, t1 in horizon.intervals()]
+        return EVFlexibility(observation=observation, horizon=horizon,
+                             amenity_metric=self.metric.name, amenity_unit=self.metric.unit,
+                             intervals=intervals)
+
+    def define_envelope(self,
+                        flexibility: EVFlexibility,
+                        definition: EVDefinition,
+                        forecasts: ForecastBundle | None = None) -> FlexibilityEnvelope:
+        """Multi-period envelope over the same intervals, for day-ahead planning.
+
+        State and output: stored energy E [kWh] at each interval end::
+
+            E_{t+1} = E_t + eta_c * q_t * dt_t - trip_t
+
+        q_t is the average power over the whole interval; the vehicle charges
+        only while plugged in, so q_t <= rating * plugged-in fraction. The
+        trip energy is drained at each departure, which may fall inside an
+        interval (all of its home time comes before the departure).
+
+        - Physical limit: soc_max, before the trip.
+        - Soft limit: the departure target, before each trip.
+        - Power cuts: the charge curve's taper, as the most energy the
+          interval's home time can deliver from E_t. That function is
+          sampled and bounded by the lines through neighbouring samples
+          (exact for concave curves such as generic_taper and constant,
+          conservative otherwise).
+        - Preferred output: the stored energy under uncontrolled charging.
+
+        Only V1G: V2G needs separate charge and discharge efficiencies.
+
+        Raises:
+            NotImplementedError: V2G, or an interval with both a departure and
+                the next arrival.
+        """
+        d = definition
+        if d.mode != ChargingMode.V1G:
+            raise NotImplementedError("EV envelopes support V1G only: V2G needs separate charge and "
+                                      "discharge efficiencies")
+        horizon = flexibility.horizon
+        plans = self._plans(flexibility.observation, d, horizon)
+        T = horizon.n_intervals
+        dt_h = np.array([_hours(t1 - t0) for t0, t1 in horizon.intervals()])
+        w = np.zeros(T)
+        q_lo, q_hi = np.zeros(T), np.zeros(T)
+        q_base = np.array(flexibility.q_baseline_kw)
+        hard_hi, soft_lo = np.full(T, np.inf), np.full(T, -np.inf)
+        cuts = []
+        for t, (t0, t1) in enumerate(horizon.intervals()):
+            overlaps = [(p, max(t0, p.arrive), min(t1, p.depart)) for p in plans if p.arrive < t1 and p.depart > t0]
+            home_h = sum(_hours(b - a) for _, a, b in overlaps)
+            departures = [p for p in plans if t0 < p.depart <= t1]
+            if departures and any(t0 < p.arrive < t1 for p in plans if p.arrive > departures[0].depart):
+                raise NotImplementedError(f"interval {t0} has both a departure and the next arrival")
+            if departures:
+                w[t] = -d.trip_kwh
+                soft_lo[t] = d.departure_target_kwh - d.trip_kwh
+            if home_h <= 0.0:
+                continue
+            hard_hi[t] = d.e_max + w[t]
+            if d.participating:
+                q_hi[t] = d.max_charge_kw * home_h / dt_h[t]
+            else:
+                q_lo[t] = q_hi[t] = q_base[t]
+            # most stored energy the home time can add, from each starting energy
+            e_grid = self._cut_grid(d, home_h)
+            g = np.array([d.charge_profile.energy_after(e, home_h) - e for e in e_grid])
+            scale = d.charge_efficiency * dt_h[t]
+            for k in range(len(e_grid) - 1):
+                slope = (g[k + 1] - g[k]) / (e_grid[k + 1] - e_grid[k])
+                c, slope_q = (g[k] - slope * e_grid[k]) / scale, slope / scale
+                # skip lines that never bind below the rating
+                if min(c, c + slope_q * d.e_max) < q_hi[t] - 1e-9:
+                    cuts.append(PowerCut(t, float(c), np.array([slope_q])))
+        envelope = FlexibilityEnvelope(
+            horizon=horizon, x0=[flexibility.observation.soc * d.capacity_kwh],
+            A=np.ones(T), B=d.charge_efficiency * dt_h, w=w, C=[1.0],
+            q_lo=q_lo, q_hi=q_hi, q_base=q_base, q_capacity=d.max_charge_kw,
+            hard_lo=-np.inf, hard_hi=hard_hi, soft_lo=soft_lo, soft_hi=np.inf,
+            y_ref=np.nan, y_scale=d.capacity_kwh, price_weight=d.slider,
+            output_name="stored_energy", output_unit="kWh", power_cuts=cuts)
+        envelope.y_ref = envelope.outputs(np.clip(q_base, q_lo, q_hi))
+        return envelope
+
+    @staticmethod
+    def _cut_grid(d: EVDefinition, home_h: float) -> np.ndarray:
+        """Starting energies at which to sample the most energy home_h hours
+        of charging can add: an even grid plus every kink, i.e. the curve's
+        breakpoints and the energies from which charging reaches a breakpoint
+        in exactly home_h hours."""
+        breakpoints = d.charge_profile._full[0]
+        kinks = [d.charge_profile.energy_before(e, home_h) for e in breakpoints]
+        grid = np.concatenate([np.linspace(0.0, d.e_max, 9), breakpoints, kinks])
+        grid = grid[np.isfinite(grid) & (grid >= 0.0) & (grid <= d.e_max)]
+        return np.unique(np.round(grid, 9))
+
+    def _plans(self, observation: EVObservation, d: EVDefinition,
+               horizon: MarketHorizon) -> list[_WindowPlan]:
+        """Lowest feasible and baseline trajectories for every plugged-in
+        window, carried across windows (trip drained at each departure)."""
         e_low = e_base = observation.soc * d.capacity_kwh
         plans = []
         for arrive, depart in self._windows(observation, d, horizon):
@@ -865,10 +971,7 @@ class EVFlexibilityModel(FlexibilityModel[EVObservation, EVDefinition, EVFlexibi
             plans.append(plan)
             e_low = max(plan.low(depart) - d.trip_kwh, 0.0)
             e_base = max(plan.base(depart) - d.trip_kwh, 0.0)
-        intervals = [self._define_interval(d, plans, t0, t1) for t0, t1 in horizon.intervals()]
-        return EVFlexibility(observation=observation, horizon=horizon,
-                             amenity_metric=self.metric.name, amenity_unit=self.metric.unit,
-                             intervals=intervals)
+        return plans
 
     def _windows(self, obs: EVObservation, d: EVDefinition,
                  horizon: MarketHorizon) -> list[tuple[dt.datetime, dt.datetime]]:
@@ -1354,6 +1457,8 @@ class EVAgentStub(DeviceAgent[EVDefinition, EVObservation, EVFlexibility, EVChar
         controller (EVChargeController, optional).
         actuator (EVActuator, optional): Defaults to the observer if it can
             act (PhysicsStubEVObserver). Required to apply commands.
+        planner (planner.Planner, optional): Plans DA bids over the envelope
+            (see abstractions.DeviceAgent).
     """
 
     def __init__(self,
@@ -1363,11 +1468,12 @@ class EVAgentStub(DeviceAgent[EVDefinition, EVObservation, EVFlexibility, EVChar
                  flexibility_model: EVFlexibilityModel | None = None,
                  bidder: bidding.PreferenceBidder | None = None,
                  controller: EVChargeController | None = None,
-                 actuator: EVActuator | None = None):
+                 actuator: EVActuator | None = None,
+                 planner: "Planner | None" = None):
         super().__init__(name, definition, observer,
                          flexibility_model or EVFlexibilityModel(),
                          controller or EVChargeController(definition),
-                         bidder=bidder, actuator=actuator)
+                         bidder=bidder, actuator=actuator, planner=planner)
 
     def dispatch_target(self, cleared_kw: float, interval: IntervalFlexibility) -> float:
         """Never below the current Q_min: protects the departure target if

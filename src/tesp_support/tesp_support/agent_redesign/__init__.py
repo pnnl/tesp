@@ -18,7 +18,9 @@ agents.
 ``abstractions.py`` holds what every device agent shares: the observer,
 flexibility model, controller and actuator interfaces, the shared types and
 forecasts, and ``DeviceAgent``, which runs the market cycle. The HVAC and EV
-stubs are built on it.
+stubs are built on it. For day-ahead bids, ``planner.py`` plans each device's
+schedule over its multi-period ``FlexibilityEnvelope`` and bids a jointly
+feasible box around the plan.
 
 The DSO side is split into the three entities of the DSO redesign
 (design/DSO_redesign/DSO Redesign.md):

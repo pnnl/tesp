@@ -19,13 +19,13 @@ from tesp_support.agent_redesign import bid_formulation as bidding
 from tesp_support.agent_redesign.mo import (
     ClearingType,
     DemandCurve,
-    DistributionMarketOperator,
+    MarketOperator,
     RetailPriceForecast,
     SupplyCurve,
     clear_curves,
 )
 from tesp_support.agent_redesign.do import (
-    DistributionSystemOperator,
+    DistributionOwner,
     PopulationModel,
     TransformerParameters,
 )
@@ -82,7 +82,7 @@ def dsot(monkeypatch):
 
 
 def _mo(weight=1.0, **kwargs):
-    mo = DistributionMarketOperator("Retail_1", RETAIL_CONFIG['pricecap'], default_weight=weight, **kwargs)
+    mo = MarketOperator("Retail_1", RETAIL_CONFIG['pricecap'], default_weight=weight, **kwargs)
     for pid in BIDS:
         mo.register(pid)
     return mo
@@ -98,7 +98,7 @@ def test_population_scale_and_reference_mode():
 
 
 def test_rolling_load_window_matches_dsot_length():
-    do = DistributionSystemOperator("sub", 100.0, population=PopulationModel(10, 1.0, 10))
+    do = DistributionOwner("sub", 100.0, population=PopulationModel(10, 1.0, 10))
     for kw in range(1, 15):
         do.set_substation_load(f"+{kw * 1000}+0j VA")   # GridLAB-D publishes VA
         do.sample_substation_load()
@@ -106,7 +106,7 @@ def test_rolling_load_window_matches_dsot_length():
 
 
 def test_congestion_adder_and_capacity_checks():
-    do = DistributionSystemOperator("sub", 100.0, congestion_price=0.01)
+    do = DistributionOwner("sub", 100.0, congestion_price=0.01)
     adder = do.network_price_adder([0.0, 100.0, 120.0])
     assert adder.tolist() == pytest.approx([0.0, 0.0, 0.2])
     checks = do.validate_schedule([90.0, 120.0, 200.0])
@@ -128,7 +128,7 @@ def test_transformer_owning_cost_matches_dsot(dsot):
 
 def test_transformer_adder_is_a_valid_supply_adder():
     transformer = TransformerParameters.from_toc_dict(TOC)
-    do = DistributionSystemOperator("sub", 1000.0, transformer=transformer, transformer_degradation=True)
+    do = DistributionOwner("sub", 1000.0, transformer=transformer, transformer_degradation=True)
     q = np.linspace(0.0, do.supply_limit_kw, 50)
     adder = do.network_price_adder(q)
     assert adder[0] == 0.0
@@ -136,13 +136,13 @@ def test_transformer_adder_is_a_valid_supply_adder():
     # default: DSO+T average owning cost per delivered kWh (above the light-load guard)
     assert float(do.network_price_adder(1000.0)) == pytest.approx(
         do.owning_cost_per_hour(1000.0)[0] / 1000.0, rel=1e-3)
-    marginal = DistributionSystemOperator("sub", 1000.0, transformer=transformer, transformer_degradation=True,
+    marginal = DistributionOwner("sub", 1000.0, transformer=transformer, transformer_degradation=True,
                                           transformer_pricing="marginal")
     assert float(marginal.network_price_adder(1000.0)) > float(do.network_price_adder(1000.0))
 
 
 def test_do_from_dsot_config_registers_meters():
-    do = DistributionSystemOperator.from_dsot_config(
+    do = DistributionOwner.from_dsot_config(
         "sub", DSO_CONFIG, RETAIL_CONFIG, {"m1": {"participating": True}, "m2": {"participating": False}})
     assert do.capacity_kw == 20000.0 and do.supply_limit_kw == 30000.0
     assert do.participating_meters() == ["m1"]
@@ -312,7 +312,7 @@ def test_trial_clearing_uses_wholesale_result_once_available():
 def test_supply_curve_adds_network_adder_and_caps_price():
     lse = LoadServingEntity("LSE_1", Tariff(1.25, 0.04), WholesalePriceForecaster.from_dsot_config(DSO_CONFIG),
                             retail_price_cap=0.5, num_samples=31)
-    do = DistributionSystemOperator("sub", 100.0, congestion_price=0.01)
+    do = DistributionOwner("sub", 100.0, congestion_price=0.01)
     supply = lse.supply_curve(0.04, do)
     assert supply.base_price == pytest.approx(0.09)
     assert supply.limit_kw == pytest.approx(150.0)
@@ -323,7 +323,7 @@ def test_supply_curve_adds_network_adder_and_caps_price():
 def test_tou_rate_uses_tou_price():
     lse = LoadServingEntity("LSE_1", Tariff(), WholesalePriceForecaster.from_dsot_config(DSO_CONFIG), 1.0,
                             rate="TOU", tou_price=lambda t: 0.2 if t.hour >= 16 else 0.08)
-    do = DistributionSystemOperator("sub", 100.0)
+    do = DistributionOwner("sub", 100.0)
     assert lse.supply_curve(0.0, do, WEDNESDAY_NOON).base_price == 0.08
     with pytest.raises(ValueError):
         LoadServingEntity("x", Tariff(), lse.forecaster, 1.0, rate="TOU")
@@ -384,8 +384,8 @@ def test_settlement():
 
 # ---------------------------------------------------------------- one market cycle
 def test_rt_cycle_with_all_three_entities():
-    do = DistributionSystemOperator.from_dsot_config("sub", DSO_CONFIG, RETAIL_CONFIG)
-    mo = DistributionMarketOperator.from_dsot_config("Retail_1", RETAIL_CONFIG, default_weight=do.population.scale)
+    do = DistributionOwner.from_dsot_config("sub", DSO_CONFIG, RETAIL_CONFIG)
+    mo = MarketOperator.from_dsot_config("Retail_1", RETAIL_CONFIG, default_weight=do.population.scale)
     lse = LoadServingEntity.from_dsot_config("LSE_1", DSO_CONFIG, RETAIL_CONFIG)
     lse.inflexible.set_hourly([1000.0] * 48)
     lse.industrial_forecast_kw = np.full(48, 2000.0)

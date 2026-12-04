@@ -5,9 +5,9 @@
 
 One DSO (agent_redesign/dso.py) coordinates the three redesigned entities:
 
-- DistributionSystemOperator (DO, agent_redesign/do.py): meters the houses
+- DistributionOwner (DO, agent_redesign/do.py): meters the houses
   and the substation, owns capacity and the network price adder.
-- DistributionMarketOperator (MO, agent_redesign/mo.py): runs the retail
+- MarketOperator (MO, agent_redesign/mo.py): runs the retail
   day-ahead (DA) and real-time (RT) markets.
 - LoadServingEntity (LSE, agent_redesign/lse.py): prices energy from its
   wholesale price forecast, bids the non-participating ("other") load, offers
@@ -32,9 +32,13 @@ substation.py:
 There is no wholesale market federate, so the LSE prices energy from its
 own wholesale forecast throughout (DSO+T without AMES).
 
+With --planner, every agent plans its DA bids over its flexibility envelope
+(agent_redesign/planner.py) instead of bidding its per-interval flexibility,
+and the results go to <case>/results_planner/ for comparison.
+
 Usage:
-    python run_case.py example_case
-Writes CSV results to <case>/results/.
+    python run_case.py example_case [--planner]
+Writes CSV results to <case>/results/ (or results_planner/).
 """
 import argparse
 import datetime as dt
@@ -50,6 +54,7 @@ from tesp_support.agent_redesign import bid_formulation as bidding
 from tesp_support.agent_redesign import preference_curve as pc
 from tesp_support.agent_redesign.abstractions import ForecastBundle
 from tesp_support.agent_redesign.dso import DSO
+from tesp_support.agent_redesign.planner import Planner
 from tesp_support.agent_redesign.ev_agent_stub import EVAgentStub, EVDefinition, PhysicsStubEVObserver
 from tesp_support.agent_redesign.hvac_agent_stub import (
     KW_TO_BTU_PER_HR,
@@ -97,7 +102,7 @@ class House:
     """A house: HVAC agent + EV agent on physics stubs, plus a non-bidding plug load."""
 
     def __init__(self, cfg: dict, weather: WeatherForecast, start: dt.datetime, hours: int,
-                 rng: np.random.Generator):
+                 rng: np.random.Generator, planner: Planner | None = None):
         self.name = cfg["name"]
         self.meter = cfg["meter"]
         n = len(weather.outdoor_air_temp)
@@ -118,7 +123,7 @@ class House:
         self.hvac = HVACAgentStub(f"{self.name}_hvac", hvac_def, self.hvac_stub, bidder=bidding.PreferenceBidder(
             pc.PreferenceParameters.from_config(hvac_cfg, default_k=hvac_def.slider),
             bidding.BidConfig.from_config(hvac_cfg)),
-            forecasts=ForecastBundle(weather=weather, house=self.house_forecast))
+            forecasts=ForecastBundle(weather=weather, house=self.house_forecast), planner=planner)
 
         # EV agent on a physics stub vehicle
         ev_cfg = cfg["ev"]
@@ -126,7 +131,7 @@ class House:
         self.ev_stub = MeteredEVStub(ev_def, start, initial_soc=ev_cfg["initial_soc"])
         self.ev = EVAgentStub(f"{self.name}_ev", ev_def, self.ev_stub, bidder=bidding.PreferenceBidder(
             pc.PreferenceParameters.from_config(ev_cfg, default_k=ev_def.slider),
-            bidding.BidConfig.from_config(ev_cfg)))
+            bidding.BidConfig.from_config(ev_cfg)), planner=planner)
 
         self._hvac_mark = 0.0
         self._ev_mark = 0.0
@@ -146,7 +151,13 @@ class House:
 
 
 # ---------------------------------------------------------------- simulation
-def run_case(case_dir: Path) -> Path:
+def planned(agent, t: dt.datetime) -> float:
+    """The agent's DA plan for time t [kW], or nan without a planner."""
+    q = agent.da_plan.quantity_at(t) if agent.da_plan is not None else None
+    return np.nan if q is None else q
+
+
+def run_case(case_dir: Path, planner: Planner | None = None) -> Path:
     cfg = json.loads((case_dir / "case_config.json").read_text())
     start = dt.datetime.strptime(cfg["StartTime"], TIME_FORMAT)
     end = dt.datetime.strptime(cfg["EndTime"], TIME_FORMAT)
@@ -159,7 +170,7 @@ def run_case(case_dir: Path) -> Path:
     weather = WeatherForecast(dt.datetime.strptime(w["start"], TIME_FORMAT), dt.timedelta(hours=w["step_hours"]),
                               w["outdoor_air_temp"], w["humidity"], w["solar_flux"])
     hours = int((end - start) / HOUR)
-    houses = [House(h, weather, start, hours, rng) for h in cfg["houses"].values()]
+    houses = [House(h, weather, start, hours, rng, planner) for h in cfg["houses"].values()]
 
     # ---- the DSO: DO, MO and LSE, hosting every agent
     dso = DSO.from_dsot_config("DSO_1", dso_cfg, retail_cfg, cfg["site_agent"], rt_interval=rt)
@@ -231,6 +242,7 @@ def run_case(case_dir: Path) -> Path:
                 hvac_cleared_kw=mo.cleared_quantity_rt(h.hvac.name),
                 ev_plugged=eobs.plugged_in, ev_soc=eobs.soc,
                 ev_cleared_kw=mo.cleared_quantity_rt(h.ev.name), ev_rate_kw=ev_cmd.charge_rate_kw,
+                hvac_plan_kw=planned(h.hvac, t), ev_plan_kw=planned(h.ev, t),
                 outdoor_temp_f=weather.at(t).outdoor_air_temp))
         rt_rows.append(dict(
             time=t, price=result.price, da_price=da_prices[0] if da_prices else np.nan,
@@ -246,7 +258,7 @@ def run_case(case_dir: Path) -> Path:
                   f"{result.clear_type.name}")
         t += rt
 
-    out = case_dir / "results"
+    out = case_dir / ("results_planner" if planner is not None else "results")
     out.mkdir(exist_ok=True)
     pd.DataFrame(rt_rows).to_csv(out / "rt_market.csv", index=False)
     pd.DataFrame(device_rows).to_csv(out / "rt_devices.csv", index=False)
@@ -270,7 +282,10 @@ def run_case(case_dir: Path) -> Path:
 def main():
     parser = argparse.ArgumentParser(description="Run a case prepared by prepare_case.py")
     parser.add_argument("case", nargs="?", default="example_case", help="case folder")
-    run_case(Path(parser.parse_args().case))
+    parser.add_argument("--planner", action="store_true",
+                        help="plan DA bids over each agent's flexibility envelope")
+    args = parser.parse_args()
+    run_case(Path(args.case), Planner() if args.planner else None)
 
 
 if __name__ == "__main__":

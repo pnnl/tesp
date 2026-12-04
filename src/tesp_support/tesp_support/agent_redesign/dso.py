@@ -54,9 +54,9 @@ from enum import Enum
 from typing import Any, Dict, List, Optional, Protocol
 
 from tesp_support.agent_redesign import bid_formulation as bidding
-from tesp_support.agent_redesign.do import CapacityCheck, DistributionSystemOperator
+from tesp_support.agent_redesign.do import CapacityCheck, DistributionOwner
 from tesp_support.agent_redesign.lse import LoadServingEntity, TrialClearing, WholesaleBid
-from tesp_support.agent_redesign.mo import ClearingResult, DemandCurve, DistributionMarketOperator, SupplyCurve
+from tesp_support.agent_redesign.mo import ClearingResult, DemandCurve, MarketOperator, SupplyCurve
 
 __all__ = ["MarketParticipant", "MarketPhase", "DAOutcome", "RTOutcome", "DSO",
            "INFLEXIBLE_SOURCE", "INDUSTRIAL_SOURCE"]
@@ -174,8 +174,8 @@ class DSO:
 
     def __init__(self,
                  name: str,
-                 do: DistributionSystemOperator,
-                 mo: DistributionMarketOperator,
+                 do: DistributionOwner,
+                 mo: MarketOperator,
                  lse: LoadServingEntity,
                  *,
                  rt_interval: dt.timedelta = dt.timedelta(minutes=5),
@@ -213,8 +213,8 @@ class DSO:
         (``config['markets']['DSO_<n>']``, ``config['markets']['Retail_<n>']``
         and ``config['site_agent']``). ``lse_options`` go to
         ``LoadServingEntity.from_dsot_config``, other keywords to the DSO."""
-        do = DistributionSystemOperator.from_dsot_config(f"{name}_DO", dso_config, retail_config, site_agents)
-        mo = DistributionMarketOperator.from_dsot_config(f"{name}_MO", retail_config,
+        do = DistributionOwner.from_dsot_config(f"{name}_DO", dso_config, retail_config, site_agents)
+        mo = MarketOperator.from_dsot_config(f"{name}_MO", retail_config,
                                                          default_weight=do.population.scale)
         lse = LoadServingEntity.from_dsot_config(f"{name}_LSE", dso_config, retail_config, **(lse_options or {}))
         return cls(name, do, mo, lse, **kwargs)

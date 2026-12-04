@@ -4,8 +4,8 @@ In DSO+T the DSO was one simulated entity spread across `substation.py`, `dso_ma
 
 Module | Entity | Class | Description
 -- | -- | -- | --
-`do.py` | Distribution System Owner/Operator (DO) | `DistributionSystemOperator` | Owns the wires: metering, capacity, and the price the physical system adds to delivery.
-`mo.py` | Distribution Market Operator (MO) | `DistributionMarketOperator` | Runs the retail market: collects bids, clears them, reports results.
+`do.py` | Distribution System Owner/Operator (DO) | `DistributionOwner` | Owns the wires: metering, capacity, and the price the physical system adds to delivery.
+`mo.py` | Distribution Market Operator (MO) | `MarketOperator` | Runs the retail market: collects bids, clears them, reports results.
 `lse.py` | Load-Serving Entity (LSE) | `LoadServingEntity` | The retailer: prices energy, bids the load nobody else bids, procures from the wholesale market, bills customers.
 
 *`dso.py` (class `DSO`) composes one of each, hosts the retail market participants, and runs their market cycle in order, the job `substation.py` did in DSO+T. See [The DSO container](#the-dso-container-dsopy).*
@@ -335,6 +335,8 @@ These change results on purpose, so a regression run won't match DSO+T exactly.
 
 ## curve_and_agent Abstractions
 
+*The review below was written before the refactor. For what was actually used from curve_and_agent, how it was adapted and how it differs, see [abstractions_vs_curve_and_agent.md](abstractions_vs_curve_and_agent.md).*
+
 A few of these abstractions would clearly help `agent_redesign`; most of the rest belong to later stages or have already been replaced by better designs. You can't import any of them as they stand, though: they use top-level imports (`from abstractions...`, `from data_types import ...`) that fail inside `tesp_support`. Treat the folder as a reference to copy ideas from, not a dependency.
 
 **Where they helped most: the duplication between the two agent stubs.** `hvac_agent_stub.py` and `ev_agent_stub.py` each defined their own copies of the same pieces:
@@ -369,7 +371,8 @@ Forecasts | `StepForecast` (the step-wise averaging base), `WeatherForecast` (mo
 Task 1 | `Observer[Obs]`, `Actuator[Cmd]`, and `scaled_definition` (the parameter scaling both physics stubs had)
 Task 2 | `AmenityMetric` (name and unit; each device subclasses it with its own abstract methods) and `resolve_amenity_metric`; the `IntervalFlexibility` contract (`is_transactive`, plus `amenity_at` and `market_flexibility` → `bidding.Flexibility`); `DeviceFlexibility[Obs, Interval]`; `FlexibilityModel.define_flexibility(observation, definition, horizon, forecasts)`
 Control | `Controller.command(interval, cleared_kw)` and `Controller.customer_command(interval, cleared_kw=None)`: the command that leaves the device to the customer
-Agent | `DeviceAgent`: the full market cycle. The only device-specific hook is `dispatch_target` (the EV keeps it at or above Q_min).
+Agent | `DeviceAgent`: the full market cycle. The only device-specific hook is `dispatch_target` (the EV keeps it at or above Q_min). With a `planner.Planner`, DA bids come from the plan and jointly feasible box over the device's envelope.
+Multi-period flexibility | `FlexibilityEnvelope` (linear state model with power, physical and requirement limits) and `PowerCut`, from `FlexibilityModel.define_envelope`; see [agent_structure.md](agent_structure.md#multi-period-flexibility-envelope-and-planner)
 
 `HVACAgentStub` and `EVAgentStub` are now constructors on top of `DeviceAgent`. Every name the tests and example import from the stub modules still works. These calls changed:
 

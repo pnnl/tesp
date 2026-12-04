@@ -5,8 +5,8 @@
 
 Every device agent does the same things in the same order::
 
-    Observer          -> observation          Task 1: Observe
-    FlexibilityModel  -> DeviceFlexibility    Task 2: Define Flexibility
+    Observer          -> observation          Observe
+    FlexibilityModel  -> DeviceFlexibility    Define Flexibility
     PreferenceBidder  -> bids                 preference_curve + bid_formulation
     Controller        -> command              cleared quantity -> device setpoint
     Actuator          -> device
@@ -20,12 +20,16 @@ This module holds everything that doesn't depend on the device:
 - The interfaces each device implements: ``Observer``, ``Actuator``,
   ``AmenityMetric``, ``FlexibilityModel``, ``Controller`` and the
   ``IntervalFlexibility`` contract, which produces ``bid_formulation.Flexibility``.
+- ``FlexibilityEnvelope``: multi-period flexibility (a linear state model
+  with power and output limits) for day-ahead planning, from
+  ``FlexibilityModel.define_envelope``. ``planner.Planner`` plans over it.
 - ``DeviceAgent``: a concrete agent that composes those parts and runs the
   market cycle (bid, clear, dispatch, release).
 
 A new device needs an observation type, a definition, an
-``IntervalFlexibility`` dataclass, a ``FlexibilityModel``, a ``Controller``
-with its command type, and observers/actuators. ``hvac_agent_stub.py`` and
+``IntervalFlexibility`` dataclass, a ``FlexibilityModel`` (with
+``define_envelope`` to use a planner), a ``Controller`` with its command
+type, and observers/actuators. ``hvac_agent_stub.py`` and
 ``ev_agent_stub.py`` are the worked examples.
 """
 from __future__ import annotations
@@ -34,13 +38,16 @@ import datetime as dt
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Generic, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar
 
 import numpy as np
 
 from tesp_support.agent_redesign import bid_formulation as bidding
+
+if TYPE_CHECKING:
+    from tesp_support.agent_redesign.planner import DevicePlan, Planner
 
 __all__ = [
     "ObservationMode", "MarketHorizon", "ClearedInterval", "AmenityPoint",
@@ -48,7 +55,8 @@ __all__ = [
     "StepForecast", "WeatherPoint", "WeatherForecast", "ForecastBundle",
     "Observer", "Actuator", "scaled_definition",
     "AmenityMetric", "resolve_amenity_metric",
-    "IntervalFlexibility", "DeviceFlexibility", "FlexibilityModel", "Controller",
+    "IntervalFlexibility", "DeviceFlexibility", "PowerCut", "FlexibilityEnvelope",
+    "FlexibilityModel", "Controller",
     "DeviceAgent",
 ]
 
@@ -245,7 +253,7 @@ class ForecastBundle:
 
 
 # ---------------------------------------------------------------------------
-# Task 1: observe (and the actuator, the agent's only write point)
+# Observe (and the actuator, the agent's only write point)
 # ---------------------------------------------------------------------------
 
 class Observer(ABC, Generic[ObsT]):
@@ -287,7 +295,7 @@ def scaled_definition(definition: DefT, scaling: Mapping[str, float] | None = No
 
 
 # ---------------------------------------------------------------------------
-# Task 2: define flexibility
+# Define flexibility
 # ---------------------------------------------------------------------------
 
 class AmenityMetric(ABC):
@@ -358,7 +366,7 @@ class IntervalFlexibility(ABC):
 
 @dataclass
 class DeviceFlexibility(Generic[ObsT, IntT]):
-    """Flexibility of a device over a market horizon (Task 2 output)."""
+    """Flexibility of a device over a market horizon."""
     observation: ObsT
     horizon: MarketHorizon
     amenity_metric: str
@@ -389,6 +397,170 @@ class DeviceFlexibility(Generic[ObsT, IntT]):
         return [i.market_flexibility(tol) for i in self.intervals]
 
 
+@dataclass(frozen=True)
+class PowerCut:
+    """State-dependent power limit for one interval: ``q_t <= c + d @ x_t``,
+    with x_t the state at the start of the interval (e.g. an EV's charge
+    taper: the fuller the battery, the less it can take)."""
+    interval: int
+    c: float
+    d: np.ndarray
+
+
+@dataclass
+class FlexibilityEnvelope:
+    """Everything a device can do over a market horizon (multi-period flexibility).
+
+    Interval t (0..T-1) has average power q_t [kW, consumption positive]. The
+    device's state x (n components: indoor air and mass temperature, stored
+    energy, ...) evolves linearly from x_0 = x0::
+
+        x_{t+1} = A[t] @ x_t + B[t] * q_t + w[t]
+
+    Requirements are expressed on the output y_t = C @ x_{t+1}, the state at
+    the end of interval t (indoor temperature, stored energy)::
+
+        q_lo[t]    <= q_t <= q_hi[t]          power limits
+        hard_lo[t] <= y_t <= hard_hi[t]       physical limits (e.g. battery full)
+        soft_lo[t] <= y_t <= soft_hi[t]       customer requirements (comfort band,
+                                              departure target)
+        q_t <= c + d @ x_t                    state-dependent limits (power_cuts)
+
+    Unlike per-interval flexibility, the envelope couples the intervals: what
+    a device can do in interval t depends on what it did before. Any schedule
+    q that satisfies the constraints is feasible for the device, so planners,
+    bidders and aggregators can all work from it.
+
+    Attributes:
+        horizon: Market intervals.
+        x0: State at the start of the horizon, shape (n,).
+        A, B, w: Dynamics, shapes (T, n, n), (T, n), (T, n).
+        C: Output weights, shape (n,).
+        q_lo, q_hi: Power limits [kW], shape (T,).
+        q_base: Baseline (no price consideration) [kW], shape (T,).
+        q_capacity: Rated power [kW], shape (T,); normalizes power in planning.
+        hard_lo, hard_hi, soft_lo, soft_hi: Output limits, shape (T,); +-inf
+            where there is none.
+        y_ref: Output the customer prefers (the setpoint, or the output under
+            uncontrolled operation), shape (T,); nan where there is no preference.
+        y_scale: Normalization of output deviations (comfort band width,
+            battery capacity), shape (T,).
+        price_weight: Weight of price against comfort in planning (the
+            customer's slider; 0 ignores price).
+        output_name, output_unit: What y is.
+        power_cuts: State-dependent power limits.
+    """
+    horizon: MarketHorizon
+    x0: np.ndarray
+    A: np.ndarray
+    B: np.ndarray
+    w: np.ndarray
+    C: np.ndarray
+    q_lo: np.ndarray
+    q_hi: np.ndarray
+    q_base: np.ndarray
+    q_capacity: np.ndarray
+    hard_lo: np.ndarray
+    hard_hi: np.ndarray
+    soft_lo: np.ndarray
+    soft_hi: np.ndarray
+    y_ref: np.ndarray
+    y_scale: np.ndarray
+    price_weight: float
+    output_name: str = ""
+    output_unit: str = ""
+    power_cuts: list[PowerCut] = field(default_factory=list)
+
+    def __post_init__(self):
+        T = self.horizon.n_intervals
+        self.x0 = np.atleast_1d(np.asarray(self.x0, dtype=float))
+        n = len(self.x0)
+        self.A = np.asarray(self.A, dtype=float).reshape(T, n, n)
+        self.B = np.asarray(self.B, dtype=float).reshape(T, n)
+        self.w = np.asarray(self.w, dtype=float).reshape(T, n)
+        self.C = np.asarray(self.C, dtype=float).reshape(n)
+        for name in ("q_lo", "q_hi", "q_base", "q_capacity", "hard_lo", "hard_hi",
+                     "soft_lo", "soft_hi", "y_ref", "y_scale"):
+            value = np.broadcast_to(np.asarray(getattr(self, name), dtype=float), (T,)).copy()
+            setattr(self, name, value)
+        if np.any(self.q_lo > self.q_hi + 1e-9):
+            raise ValueError("q_lo must not exceed q_hi")
+        if np.any(self.y_scale <= 0.0):
+            raise ValueError("y_scale must be positive")
+        self._affine: tuple | None = None
+
+    @property
+    def n_intervals(self) -> int:
+        return self.horizon.n_intervals
+
+    @property
+    def dt_h(self) -> np.ndarray:
+        """Interval lengths [h]."""
+        return np.array([(t1 - t0).total_seconds() / 3600.0 for t0, t1 in self.horizon.intervals()])
+
+    def simulate(self, q: Sequence[float]) -> np.ndarray:
+        """States at every interval boundary for a schedule, shape (T + 1, n)."""
+        q = np.asarray(q, dtype=float)
+        x = np.empty((self.n_intervals + 1, len(self.x0)))
+        x[0] = self.x0
+        for t in range(self.n_intervals):
+            x[t + 1] = self.A[t] @ x[t] + self.B[t] * q[t] + self.w[t]
+        return x
+
+    def outputs(self, q: Sequence[float]) -> np.ndarray:
+        """Output at the end of every interval for a schedule, shape (T,)."""
+        return self.simulate(q)[1:] @ self.C
+
+    def affine(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """The outputs and states as affine functions of the schedule:
+        ``y = y0 + G @ q`` and ``x_t = X0[t] + H[t] @ q`` (state at the start
+        of interval t). Returns (y0, G, X0, H) with shapes (T,), (T, T),
+        (T, n), (T, T, n)."""
+        if self._affine is None:
+            T = self.n_intervals
+            free = self.simulate(np.zeros(T))
+            responses = np.stack([self.simulate(np.eye(T)[s]) - free for s in range(T)], axis=1)  # (T+1, T, n)
+            y0, G = free[1:] @ self.C, responses[1:] @ self.C
+            self._affine = (y0, G, free[:-1], responses[:-1])
+        return self._affine
+
+    def constraints(self, soft: bool = True) -> tuple[np.ndarray, np.ndarray]:
+        """The output limits and power cuts as linear constraints ``M @ q <= b``
+        (power limits excluded). Soft requirements are included if ``soft``."""
+        y0, G, X0, H = self.affine()
+        rows, rhs = [], []
+        bounds = [(self.hard_lo, self.hard_hi)] + ([(self.soft_lo, self.soft_hi)] if soft else [])
+        for lo, hi in bounds:
+            for t in range(self.n_intervals):
+                if np.isfinite(hi[t]):
+                    rows.append(G[t])
+                    rhs.append(hi[t] - y0[t])
+                if np.isfinite(lo[t]):
+                    rows.append(-G[t])
+                    rhs.append(y0[t] - lo[t])
+        for cut in self.power_cuts:
+            t, d = cut.interval, np.asarray(cut.d, dtype=float)
+            row = -(H[t] @ d)
+            row[t] += 1.0
+            rows.append(row)
+            rhs.append(cut.c + X0[t] @ d)
+        if not rows:
+            return np.zeros((0, self.n_intervals)), np.zeros(0)
+        return np.array(rows), np.array(rhs)
+
+    def worst_case(self, M: np.ndarray, lo: Sequence[float], hi: Sequence[float]) -> np.ndarray:
+        """Largest value of each row of ``M @ q`` over the box lo <= q <= hi."""
+        lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+        return np.maximum(M, 0.0) @ hi - np.maximum(-M, 0.0) @ lo
+
+    def box_is_feasible(self, lo: Sequence[float], hi: Sequence[float], soft: bool = True,
+                        tol: float = 1e-6) -> bool:
+        """Whether every schedule with lo <= q <= hi meets the constraints."""
+        M, b = self.constraints(soft)
+        return bool(np.all(np.asarray(lo) >= self.q_lo - tol) and np.all(np.asarray(hi) <= self.q_hi + tol)
+                    and np.all(self.worst_case(M, lo, hi) <= b + tol * (1.0 + np.abs(b))))
+
+
 class FlexibilityModel(ABC, Generic[ObsT, DefT, FlexT]):
     """Defines a device's flexibility over a market horizon from an
     observation, with the model's own light physics whichever observer
@@ -406,6 +578,13 @@ class FlexibilityModel(ABC, Generic[ObsT, DefT, FlexT]):
                            horizon: MarketHorizon,
                            forecasts: ForecastBundle) -> FlexT:
         """Flexibility for every interval of the horizon."""
+
+    def define_envelope(self, flexibility: FlexT, definition: DefT,
+                        forecasts: ForecastBundle) -> FlexibilityEnvelope:
+        """The multi-period envelope over the same horizon as ``flexibility``
+        (from define_flexibility), for planning. Devices without one can't use
+        a Planner."""
+        raise NotImplementedError(f"{type(self).__name__} doesn't define a flexibility envelope")
 
 
 # ---------------------------------------------------------------------------
@@ -432,12 +611,12 @@ class Controller(ABC, Generic[IntT, CmdT]):
 # ---------------------------------------------------------------------------
 
 class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
-    """Device agent: Observe (Task 1), Define Flexibility (Task 2), and control.
+    """Device agent: Observe, Define Flexibility, and control.
 
     Composes the device's parts:
 
-    - ``observer``: device state (Task 1).
-    - ``flexibility_model``: flexibility over a market horizon (Task 2).
+    - ``observer``: device state.
+    - ``flexibility_model``: flexibility over a market horizon.
     - ``bidder``: customer preference and bid curves. Device-agnostic; the
       agent only passes it ``market_flexibility()``.
     - ``controller``: cleared quantity -> device command.
@@ -458,6 +637,16 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
     caller that bids for many devices (the DSO) needn't know which forecasts
     each device uses. Replace the attribute when new forecasts arrive.
 
+    Day-ahead planning: with a ``planner`` (``planner.Planner``), DA bids come
+    from the device's FlexibilityEnvelope instead of the per-interval
+    flexibility. The planner chooses a schedule against the price forecast and
+    a jointly feasible box around it; each hour's bid passes through (forecast
+    price, planned quantity) and stays within the box. RT bids then anchor on
+    the plan's quantity for the current hour (clamped to the RT range) instead
+    of the baseline, so real time doesn't undo the plan (e.g. pre-cooling).
+    Without a planner, bids use the per-interval flexibility, whose hours
+    aren't jointly feasible.
+
     Args:
         name: Agent name (the market participant id).
         definition: Fixed device definition.
@@ -467,6 +656,10 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
         bidder: Required for bidding.
         actuator: Required to apply commands (see above for the default).
         forecasts: Default forecasts.
+        planner: Plans DA bids over the envelope (see above).
+
+    Attributes:
+        da_envelope, da_plan: Latest DA envelope and plan (with a planner).
     """
 
     def __init__(self,
@@ -477,7 +670,8 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
                  controller: Controller[Any, CmdT],
                  bidder: bidding.PreferenceBidder | None = None,
                  actuator: Actuator[CmdT] | None = None,
-                 forecasts: ForecastBundle | None = None):
+                 forecasts: ForecastBundle | None = None,
+                 planner: Planner | None = None):
         self.name = name
         self.definition = definition
         self.observer = observer
@@ -488,10 +682,13 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
             actuator = observer
         self.actuator = actuator
         self.forecasts = forecasts or ForecastBundle()
+        self.planner = planner
 
         self.observation: ObsT | None = None
         self.flexibility: FlexT | None = None   # latest, any horizon
         self.da_flexibility: FlexT | None = None
+        self.da_envelope: FlexibilityEnvelope | None = None
+        self.da_plan: DevicePlan | None = None
         self.da_bids: list[bidding.Bid] | None = None
         self.da_schedule: list[ClearedInterval] = []
         self.rt_flexibility: FlexT | None = None
@@ -529,10 +726,20 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
                          hours: int = 48,
                          forecasts: ForecastBundle | None = None) -> list[bidding.Bid]:
         """Tasks 1-2 over the day-ahead horizon, then the bidder. One bid per
-        hour. Does not change the cleared DA schedule."""
+        hour. Does not change the cleared DA schedule. With a planner, the
+        bids come from the plan over the envelope (see the class notes)."""
         flexibility = self.update(sim_time, MarketHorizon.day_ahead(sim_time, hours), forecasts)
         self.da_flexibility = flexibility
-        self.da_bids = self._require_bidder().bid_da(flexibility.market_flexibility(), price_forecast)
+        if self.planner is None:
+            market, reference_prices = flexibility.market_flexibility(), None
+        else:
+            if len(price_forecast) != hours:
+                raise ValueError(f"{self.name}: {len(price_forecast)} forecast prices for {hours} DA hours")
+            self.da_envelope = self.flexibility_model.define_envelope(
+                flexibility, self.definition, forecasts or self.forecasts)
+            self.da_plan = self.planner.plan(self.da_envelope, price_forecast)
+            market, reference_prices = self.da_plan.market_flexibility(), list(price_forecast)
+        self.da_bids = self._require_bidder().bid_da(market, price_forecast, reference_prices=reference_prices)
         return self.da_bids
 
     def formulate_bid_rt(self,
@@ -540,10 +747,15 @@ class DeviceAgent(Generic[DefT, ObsT, FlexT, CmdT]):
                          minutes: int = 5,
                          price_forecast: Sequence[float] | None = None,
                          forecasts: ForecastBundle | None = None) -> bidding.Bid:
-        """Tasks 1-2 over one real-time interval, then the bidder."""
+        """Tasks 1-2 over one real-time interval, then the bidder. With a DA
+        plan covering sim_time, the bid anchors on the planned quantity."""
         flexibility = self.update(sim_time, MarketHorizon.real_time(sim_time, minutes), forecasts)
         self.rt_flexibility = flexibility
-        self.rt_bid = self._require_bidder().bid_rt(flexibility.market_flexibility()[0], price_forecast)
+        market = flexibility.market_flexibility()[0]
+        planned = self.da_plan.quantity_at(sim_time) if self.da_plan is not None else None
+        if planned is not None and market.transactive:
+            market = replace(market, q_base=market.clamp(planned))
+        self.rt_bid = self._require_bidder().bid_rt(market, price_forecast)
         return self.rt_bid
 
     @staticmethod

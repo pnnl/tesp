@@ -419,9 +419,12 @@ class PreferenceBidder:
         self.bids = formulate_preference_bids(flex, self.preference, self.config)
         return self.bids
 
-    def bid_da(self, flex: Sequence[Flexibility], price_forecast: Sequence[float]) -> List[Bid]:
-        """DA bids; remembers each interval's P0 for later RT bids."""
-        bids = self.bid(flex, price_forecast=price_forecast)
+    def bid_da(self, flex: Sequence[Flexibility], price_forecast: Sequence[float],
+               reference_prices: Optional[Sequence[float]] = None) -> List[Bid]:
+        """DA bids; remembers each interval's P0 for later RT bids.
+        reference_prices overrides the configured P0 method (e.g. the forecast
+        price of each hour, for bids anchored on a plan)."""
+        bids = self.bid(flex, price_forecast=price_forecast, reference_prices=reference_prices)
         self.da_preference, self.da_bids = self.preference, bids
         self._da_reference = [(f.start, f.end, ip.curve.p0)
                               for f, ip in zip(flex, self.preference.intervals)
