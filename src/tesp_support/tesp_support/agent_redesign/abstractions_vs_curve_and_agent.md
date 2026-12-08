@@ -1,10 +1,17 @@
-# `agent_redesign/abstractions.py` vs. `curve_and_agent/abstractions`
+# Abstractions Mapping
+ Comparing `agent_redesign/abstractions.py` vs. `curve_and_agent/abstractions`
 
 How the shared agent abstractions in [abstractions.py](abstractions.py) (and the planner and DSO pieces that sit next to it) relate to the abstract base classes proposed in [curve_and_agent/abstractions](../curve_and_agent/abstractions/__init__.py): which ones were used, how they were adapted, and what was left out.
 
-*Sources: the curve_and_agent ABCs, `curve_and_agent/data_types.py`, and the concrete `curve_and_agent/economics/planning_optimizer.py`, read as of this commit. curve_and_agent can't be imported inside `tesp_support` (its modules use top-level imports such as `from abstractions...`), so nothing below is inherited from it; ideas were copied and rewritten.*
+*Sources:* 
 
-> **Name clash.** Both packages have a `FlexibilityEnvelope`, with different meanings. curve_and_agent's is the flexibility of **one interval** (Q_min, Q_max, Q_baseline, plus Q_min at 50/90/99% confidence). That corresponds to our `IntervalFlexibility`. Ours is the **multi-period** flexibility over a whole horizon (a linear state model with limits), which curve_and_agent doesn't have.
+* the curve_and_agent ABCs, 
+  * `curve_and_agent/data_types.py`, 
+  * `curve_and_agent/economics/planning_optimizer.py`
+  
+  curve_and_agent can't be imported inside `tesp_support` (its modules use top-level imports such as `from abstractions...`), so nothing below is inherited from it; it is used as a template for the *agent_redesign* development process.
+
+> **Name clash.** Both packages have a `FlexibilityEnvelope`, with different meanings. curve_and_agent's is the flexibility of **one interval** (Q_min, Q_max, Q_baseline, plus Q_min at 50/90/99% confidence). That corresponds to `IntervalFlexibility` in *agent_redesign*, which defines the **multi-period** flexibility over a whole horizon (a linear state model with limits), which curve_and_agent doesn't have.
 
 
 ## Summary
