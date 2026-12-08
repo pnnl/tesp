@@ -74,8 +74,12 @@ def dso_CFS(
     # TransactiveCaseFlag = 1
 
     # Set a flag corresponding to when the subscription rate case is considered
+    # SA: options -- the option tariff needs the same market/DER infrastructure
+    # as the subscription tariff, so it must set this flag too. Otherwise
+    # MktHdw, MktSoft, DerNetwork and the market-ops/DER labor are all zeroed
+    # and the DSO's expenses are understated.
     if rate_scenario is not None:
-        if rate_scenario == "subscription":
+        if rate_scenario in ["subscription", "options"]:  #SA: options
             SubscriptionCaseFlag = 1
         else:
             SubscriptionCaseFlag = 0
@@ -1001,6 +1005,12 @@ def dso_CFS(
             OtherRateSales = dso_helper.returnDictSum(
             DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]
         )
+        # SA: options START
+        elif rate_scenario == "options":
+            OtherRateSales = dso_helper.returnDictSum(
+                DSO_Cash_Flows["Revenues"]["RetailSales"]["OptionSales"]
+            )
+        # SA: options END
         elif rate_scenario == "transactive":
             OtherRateSales = dso_helper.returnDictSum(
             DSO_Cash_Flows["Revenues"]["RetailSales"]["TransactiveSales"]
@@ -1030,6 +1040,13 @@ def dso_CFS(
             "SubscriptionDemandSales": 0,
             "SubscriptionFixedSales": 0,
             "SubscriptionNetDeviationCharges": 0,
+             # SA: options START
+            "OptionSales": 0,
+            "OptionMarketSales": 0,
+            "OptionPayoffCredits": 0,
+            "OptionFixedSales": 0,
+            # SA: options END
+            "TransactiveSales": 0,
             "TransactiveSales": 0,
             "TransactiveDAEnergySales": 0,
             "TransactiveRTEnergySales": 0,
@@ -1059,9 +1076,20 @@ def dso_CFS(
                     "SubscriptionEnergySales": DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]["SubscriptionEnergyCharges"],
                     "SubscriptionDemandSales": DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]["SubscriptionDemandCharges"],
                     "SubscriptionFixedSales": DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]["SubscriptionFixedCharges"],
-                    "SubscriptionNetDeviationCharges": DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]["SubscriptionFixedCharges"],
+                    "SubscriptionNetDeviationCharges": DSO_Cash_Flows["Revenues"]["RetailSales"]["SubscriptionSales"]["SubscriptionNetDeviationCharges"], #SA: it was reporting SubscriptionFixedCharges
                 }
             )
+         # SA: options START
+        elif rate_scenario == "options":
+            retail_sales_dict.update(
+                {
+                    "OptionSales": OtherRateSales,
+                    "OptionMarketSales": DSO_Cash_Flows["Revenues"]["RetailSales"]["OptionSales"]["OptionMarketCharges"],
+                    "OptionPayoffCredits": DSO_Cash_Flows["Revenues"]["RetailSales"]["OptionSales"]["OptionPayoffCredits"],
+                    "OptionFixedSales": DSO_Cash_Flows["Revenues"]["RetailSales"]["OptionSales"]["OptionFixedCharges"],
+                }
+            )
+        # SA: options END
         elif rate_scenario == "transactive":
             retail_sales_dict.update(
                 {

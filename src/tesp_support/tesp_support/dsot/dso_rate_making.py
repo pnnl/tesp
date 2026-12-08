@@ -11,6 +11,8 @@ from os.path import dirname, abspath
 
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt #SA
+import datetime #SA
 
 # sys.path.insert(0, dirname(abspath(__file__)))
 
@@ -19,7 +21,7 @@ from .plots import load_da_retail_price, customer_meta_data, load_json, load_age
 
 
 def read_meters(metadata, dir_path, folder_prefix, dso_num,
-                day_range, SF, dso_data_path, rate_scenario=None, ):
+                day_range, SF, dso_data_path, rate_scenario=None):
     """ Determines the total energy consumed and max power consumption for all meters within a
     DSO for a series of days. Also collects information on day ahead and real time quantities
     consumed by transactive customers. Creates summation of these statistics by customer class.
@@ -157,7 +159,7 @@ def read_meters(metadata, dir_path, folder_prefix, dso_num,
         trans_df[day_name] = [0] * len(trans_df)
         energysum_df[day_name] = [0] * len(energysum_df)
 
-        dir_path = os.path.join(dir_path, 'mult_0.5') #SA-521
+        dir_path = os.path.join(dir_path, 'mult_0.5')  # SA
 
         # Load in transactive customer Q data, real-time price data, and DA cleared price
         filename = dir_path + '/DSO_' + dso_num + '/Retail_Quantities.h5'
@@ -694,6 +696,12 @@ def create_baseline_demand_profiles_for_each_meter(
     return bl_demand_df
 
 
+#SA: helper function for base_connection charge START
+def get_base_connection_charge(tariff, dso_num, tariff_class):
+    return tariff["DSO_" + dso_num][tariff_class]["base_connection_charge"]
+#SA helper function for base_connection charge END
+
+
 def calculate_consumer_bills(
     case_path,
     base_path,
@@ -706,10 +714,13 @@ def calculate_consumer_bills(
     sf,
     num_ind_cust,
     rate_scenario,
-    include_RT = True,
-    bl_demand_df_multiplier = 1.0,
+    include_RT=True,
+    bl_demand_df_multiplier=1.0,  #SA
+    mult_case="time_varying",  #SA
+    trans_volumetric_rate_for_sub=None,  #SA
+    option_rates=None,  #SA: options -- {season: strike price in $/kWh}
 ):
-    """Calculates the consumers' bills for the four different scenarios considered in 
+    """Calculates the consumers' bills for the rate scenarios considered in #SA: options
     the Rates Analysis work.
     Args:
         case_path (str): A string specifying the directory path of the case being analyzed.
@@ -726,7 +737,10 @@ def calculate_consumer_bills(
         sf (float): Scaling factor to scale the GridLAB-D results to TSO scale.
         num_ind_cust (int): Number of industrial consumers.
         rate_scenario (str): A str specifying the rate scenario under investigation: flat,
-        time-of-use, subscription, transactive, or dsot.
+        time-of-use, subscription, options, transactive, or dsot. #SA: options
+        option_rates (dict): SA: options -- seasonal option strike prices, required #SA: options
+        when rate_scenario is "options". #SA: options
+
     Returns:
         bill_df (pandas.DataFrame): DataFrame containing bill information for each meter.
         billsum_df (pandas.DataFrame): DataFrame containing bill information for each 
@@ -734,7 +748,7 @@ def calculate_consumer_bills(
     """
 
     # Load in necessary data for the defined rate scenario
-    if rate_scenario in ["time-of-use", "subscription"]:
+    if rate_scenario in ["time-of-use", "subscription", "options"]:  #SA: options
         tou_params = load_json(case_path, "time_of_use_parameters.json", False)
 
     # Specify the bill components that will be recorded
@@ -785,6 +799,16 @@ def calculate_consumer_bills(
         )
         bill_components.append("subscription_energy_purchased")
         bill_components.append("subscription_average_price")
+    #SA: options START -- option tariff bill components
+    elif rate_scenario == "options":
+        bill_components.append("option_market_charge")
+        bill_components.append("option_payoff_credit")
+        bill_components.append("option_fixed_charge")
+        bill_components.append("option_total_charge")
+        bill_components.append("option_energy_purchased")
+        bill_components.append("option_baseline_energy")
+        bill_components.append("option_average_price")
+    #SA: options END
     elif rate_scenario == "transactive":
         bill_components.append("transactive_DA_energy_charge")
         bill_components.append("transactive_RT_energy_charge")
@@ -828,7 +852,7 @@ def calculate_consumer_bills(
 
     # Specify price components that do not vary in time or by consumer type
     flat_rate = tariff["DSO_" + dso_num]["flat_rate"]
-    fixed_charge = tariff["DSO_" + dso_num]["base_connection_charge"]
+    #fixed_charge = tariff["DSO_" + dso_num]["base_connection_charge"] #SA: fixed charge is now based on tariff class
     trans_vol_charge = tariff["DSO_" + dso_num]["transactive_dist_rate"]
     trans_fixed_charge = tariff["DSO_" + dso_num]["transactive_connection_charge"]
     trans_retail_scale = tariff["DSO_" + dso_num]["transactive_LMP_multiplier"]
@@ -840,7 +864,7 @@ def calculate_consumer_bills(
         bill_df[m] = [0.0] * len(bill_df)
         billsum_df[m] = [0.0] * len(billsum_df)
 
-        if rate_scenario == "subscription":
+        if rate_scenario in ["subscription", "options"]:  #SA: options
             # Create a mapping between month name and month number
             month_map = {
                 "Jan": "01",
@@ -857,36 +881,38 @@ def calculate_consumer_bills(
                 "Dec": "12",
             }
 
-            # For the subscription rate, load the month's hourly baseline demand
-            # profile and the month's hourly demand profile
-            parent_path = os.path.dirname(case_path) #SA:521
+            # For the subscription and option rates, load the month's hourly #SA
+            # baseline demand profile and the month's hourly demand profile #SA
+            parent_path = os.path.dirname(case_path)  #SA
+            fname = (
+                "Substation_" + dso_num + "_baseline_demand_by_meter.h5"
+                if mult_case == "time_varying"
+                else "Substation_" + dso_num + "_baseline_demand_by_meter_" + mult_case + ".h5"
+            ) #SA
             bl_demand_df = pd.read_hdf(
                 os.path.join(
                     base_path,
                     [
                         p
-                        for p in os.listdir(parent_path) #SA:521
+                        for p in os.listdir(parent_path)  #SA
                         if len(p) > 10
                         if p[7:9] == month_map[m]
                     ][0],
                     "Substation_" + dso_num,
-                    "Substation_" + dso_num + "_baseline_demand_by_meter.h5",
+                    fname, #SA
                 ),
                 key="demand",
                 mode="r",
             )
-            #SA: Add a multiplier to the baseline demand 
-            print("bl_demand_df_before_multiplier", bl_demand_df.head(), flush=True)
-            bl_demand_df = bl_demand_df * float(bl_demand_df_multiplier)
+            #SA: Add a multiplier to the baseline demand
+            bl_demand_df = bl_demand_df * float(bl_demand_df_multiplier) #SA
 
-            print("bl_demand_df_after_multiplier", bl_demand_df.head(), flush=True)
-        
             demand_df = pd.read_hdf(
                 os.path.join(
-                    parent_path, #SA:521
+                    parent_path,  #SA
                     [
                         p
-                        for p in os.listdir(parent_path) #SA:521
+                        for p in os.listdir(parent_path)  #SA
                         if len(p) > 10
                         if p[7:9] == month_map[m]
                     ][0],
@@ -897,17 +923,30 @@ def calculate_consumer_bills(
                 mode="r",
             )
 
-            # For the subscription rate, load in the annual DA LMP data and convert to 
-            # $/kWh
+            # For the subscription and option rates, load in the annual DA LMP #SA
+            # data and convert to $/kWh #SA
             da_lmp_stats = (
-                pd.read_csv(
-                    os.path.join(case_path, "Annual_DA_LMP_Load_data.csv"), index_col=0
-                )
-                / 1000
+                    pd.read_csv(
+                        os.path.join(case_path, "Annual_DA_LMP_Load_data.csv"), index_col=0
+                    )
+                    / 1000
             )
+
+            #SA: options START -- hourly market price for this month
+            time_keys = [str(t) for t in demand_df.index]
+            market_price_m = (
+                    da_lmp_stats.loc[time_keys, "da_lmp" + dso_num].to_numpy(float)
+                    + da_lmp_stats.loc[time_keys, " Adder"].to_numpy(float)
+                    + float(trans_volumetric_rate_for_sub or 0.0)
+            )
+            #SA: options END -- hourly market price for this month
 
         # Iterate through each consumer
         for each in metadata["billingmeters"]:
+            #SA Class-specific base connection charge
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]  #SA
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)  #SA
+
             # Specify the demand charge based on the consumer's sector type
             demand_charge = tariff["DSO_" + dso_num][
                 metadata["billingmeters"][each]["tariff_class"]
@@ -983,11 +1022,11 @@ def calculate_consumer_bills(
                             / meter_df.loc[(each, "kw-hr"), m]
                         )
                 elif rate_scenario == "subscription":
-                    # Calculate the consumer's net deviation charge under the
-                    # subscription rate
+                    #SA: Calculate the consumer's net deviation charge under the
+                    # subscription rate. Also, the transactive volumetric rate is added to the subscription net deviation charge
                     bill_df.loc[(each, "subscription_net_deviation_charge"), m] = sum(
                         (da_lmp_stats.loc[str(t), "da_lmp" + dso_num] +
-                         da_lmp_stats.loc[str(t), " Adder"])
+                         da_lmp_stats.loc[str(t), " Adder"] + trans_volumetric_rate_for_sub)
                         * (demand_df.loc[t, each] - bl_demand_df.loc[t, each])
                         for t in demand_df.index
                     )
@@ -1094,7 +1133,7 @@ def calculate_consumer_bills(
                     # Store the total energy purchased under the subscription tariff
                     bill_df.loc[
                         (each, "subscription_energy_purchased"), m
-                    ] = bl_demand_df.loc[:, each].sum()
+                    ] = meter_df.loc[(each, "kw-hr"), m] #SA
 
                     # Store the total energy purchased during each time-of-use period
                     for k in tou_params["DSO_" + dso_num][m]["periods"].keys():
@@ -1140,6 +1179,37 @@ def calculate_consumer_bills(
                             bill_df.loc[(each, "subscription_total_charge"), m]
                             / bl_demand_df.loc[:, each].sum()
                         )
+                #SA: options START -- option tariff bill
+                elif rate_scenario == "options":
+                    # bill_t = market_t * demand_t
+                    #          - max(market_t - strike, 0) * baseline_t
+                    season = tou_params["DSO_" + dso_num][m]["season"]
+                    strike = float(option_rates[season])
+                    d = demand_df.loc[:, each].to_numpy(float)
+                    b = bl_demand_df.loc[:, each].to_numpy(float)
+
+                    bill_df.loc[(each, "option_market_charge"), m] = float(
+                        (market_price_m * d).sum())
+                    bill_df.loc[(each, "option_payoff_credit"), m] = -float(
+                        (np.maximum(market_price_m - strike, 0.0) * b).sum())
+                    bill_df.loc[(each, "option_fixed_charge"), m] = fixed_charge
+                    bill_df.loc[(each, "option_total_charge"), m] = (
+                            bill_df.loc[(each, "option_market_charge"), m]
+                            + bill_df.loc[(each, "option_payoff_credit"), m]
+                            + bill_df.loc[(each, "option_fixed_charge"), m]
+                    )
+                    bill_df.loc[(each, "option_energy_purchased"), m] = \
+                        meter_df.loc[(each, "kw-hr"), m]
+                    bill_df.loc[(each, "option_baseline_energy"), m] = float(b.sum())
+
+                    if meter_df.loc[(each, "kw-hr"), m] == 0:
+                        bill_df.loc[(each, "option_average_price"), m] = 0
+                    else:
+                        bill_df.loc[(each, "option_average_price"), m] = (
+                                bill_df.loc[(each, "option_total_charge"), m]
+                                / meter_df.loc[(each, "kw-hr"), m]
+                        )
+                #SA: options END
                 elif rate_scenario == "transactive":
                     # Calculate the consumer's market-related charges under the 
                     # transactive tariff
@@ -1318,9 +1388,13 @@ def calculate_consumer_bills(
             tariff["DSO_" + dso_num]["industrial"]["demand_charge"]
             * energy_sum_df.loc[("industrial", "demand_quantity"), m]
         )
+        
+        #SA: fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
         billsum_df.loc[("industrial", "flat_fixed_charge"), m] = (
-            fixed_charge * num_ind_cust
+                industrial_fixed_charge * num_ind_cust
         )
+        # SA: fixed charge is now based on tariff class END
         billsum_df.loc[("industrial", "flat_total_charge"), m] = (
             billsum_df.loc[("industrial", "flat_energy_charge"), m]
             + billsum_df.loc[("industrial", "flat_demand_charge"), m]
@@ -1375,6 +1449,16 @@ def calculate_consumer_bills(
                     bill_df.loc[(each, "subscription_total_charge"), "sum"]
                     / bill_df.loc[(each, "subscription_energy_purchased"), "sum"]
                 )
+        #SA: options START
+        elif rate_scenario == "options":
+            if bill_df.loc[(each, "option_energy_purchased"), "sum"] == 0.0:
+                bill_df.loc[(each, "option_average_price"), "sum"] = 0.0
+            else:
+                bill_df.loc[(each, "option_average_price"), "sum"] = (
+                        bill_df.loc[(each, "option_total_charge"), "sum"]
+                        / bill_df.loc[(each, "option_energy_purchased"), "sum"]
+                )
+        #SA: options END
         elif rate_scenario == "transactive":
             if bill_df.loc[(each, "transactive_energy_purchased"), "sum"] == 0.0:
                 bill_df.loc[(each, "transactive_average_price"), "sum"] = 0.0
@@ -1408,6 +1492,13 @@ def calculate_consumer_bills(
                 billsum_df.loc[(load, "subscription_total_charge")]
                 / billsum_df.loc[(load, "subscription_energy_purchased")]
             )
+        #SA: options START
+        elif rate_scenario == "options":
+            billsum_df.loc[(load, "option_average_price")] = (
+                    billsum_df.loc[(load, "option_total_charge")]
+                    / billsum_df.loc[(load, "option_energy_purchased")]
+            )
+        #SA: options END
         elif rate_scenario == "transactive":
             billsum_df.loc[(load, "transactive_average_price")] = (
                 billsum_df.loc[(load, "transactive_total_charge")]
@@ -1475,6 +1566,789 @@ def calculate_tier_credit(dso_num, tariff_class, tariff, total_energy):
     return tier_credit
 
 
+# ============================= #SA: OPTIONS =============================
+
+# SA: options -- multiplier ladder and billing choice.
+#   The ladder runs from 1.0 (strike = subscription price) up to
+#   OPTION_MULTIPLIER_MAX in OPTION_MULTIPLIER_STEP increments, plus one
+#   capping point whose strike is max(market_price) + OPTION_PRICE_HEADROOM.
+#
+#   OPTION_BILLED_MULTIPLIER selects which single multiplier is used for the
+#   customer bills, and therefore Master_Customer_Dataframe.csv. It accepts:
+#     a number          e.g. 1.0, 1.2, 1.5 -- billed at that multiplier
+#     "baseline"        1.0; strike equals the subscription price
+#     "ladder_max"      the top of the stepped ladder, e.g. 1.5
+#     "cap"             the capping multiplier (option never in the money)
+#     "min_recovering"  smallest ladder point that recovers expenses; falls
+#                       back to "ladder_max" with a warning if none does
+OPTION_MULTIPLIER_STEP = 0.1
+OPTION_MULTIPLIER_MAX = 1.5
+OPTION_PRICE_HEADROOM = 0.01
+OPTION_BILLED_MULTIPLIER = 1.0
+
+def load_seasonal_demand_profiles(
+        case_path,
+        base_case_path,
+        dso_num,
+        seasons_dict,
+        mult_case="time_varying",
+        bl_demand_df_multiplier=1.0,
+):
+    """Load and seasonally concatenate hourly per-meter demand and baseline demand.
+
+    Args:
+        case_path (str): Case folder whose parent contains the monthly folders.
+        base_case_path (str): Reference case containing the baseline demand.
+        dso_num (str): DSO number.
+        seasons_dict (dict): season -> list of 3-letter month abbreviations.
+        mult_case (str): Baseline demand variant; 'time_varying' uses the
+            unsuffixed filename.
+        bl_demand_df_multiplier (float): Scales the baseline demand.
+
+    Returns:
+        (dict, dict): demand_df and bl_demand_df, each keyed by season.
+    """
+    month_map = {
+        "Jan": "01", "Feb": "02", "Mar": "03", "Apr": "04",
+        "May": "05", "Jun": "06", "Jul": "07", "Aug": "08",
+        "Sep": "09", "Oct": "10", "Nov": "11", "Dec": "12",
+    }
+    parent_path = os.path.dirname(case_path)
+    bl_name = (
+        "Substation_" + dso_num + "_baseline_demand_by_meter.h5"
+        if mult_case == "time_varying"
+        else "Substation_" + dso_num
+             + "_baseline_demand_by_meter_" + mult_case + ".h5"
+    )
+
+    demand_df = {}
+    bl_demand_df = {}
+    for s in seasons_dict:
+        bl_frames = []
+        frames = []
+        for m in seasons_dict[s]:
+            folder = [
+                p for p in os.listdir(parent_path)
+                if len(p) > 10 and p[7:9] == month_map[m]
+            ][0]
+            bl_frames.append(
+                pd.read_hdf(
+                    os.path.join(base_case_path, folder,
+                                 "Substation_" + dso_num, bl_name),
+                    key="demand", mode="r",
+                ) * float(bl_demand_df_multiplier)
+            )
+            frames.append(
+                pd.read_hdf(
+                    os.path.join(parent_path, folder, "Substation_" + dso_num,
+                                 "Substation_" + dso_num + "_demand_by_meter.h5"),
+                    key="demand", mode="r",
+                )
+            )
+        bl_demand_df[s] = pd.concat(bl_frames) if len(bl_frames) > 1 else bl_frames[0]
+        demand_df[s] = pd.concat(frames) if len(frames) > 1 else frames[0]
+
+    return demand_df, bl_demand_df
+
+
+def design_option_tariff_from_design(
+        out_path,
+        dso_num,
+        metadata,
+        design,
+        market_price,
+        demand_df,
+        bl_demand_df,
+        seasons_dict,
+        sf,
+        scan_multipliers=None,
+        step=OPTION_MULTIPLIER_STEP,
+        max_multiplier=OPTION_MULTIPLIER_MAX,
+        headroom=OPTION_PRICE_HEADROOM,
+        billed_multiplier=OPTION_BILLED_MULTIPLIER,
+        save=True,
+        save_settlement_detail=True,
+):
+    """Design an option-based tariff from a saved subscription rate design.
+
+    Participating residential and commercial customers:
+        option_price_s = multiplier * subscription_rate_s
+        bill_t = market_price_t * demand_t
+                 - max(market_price_t - option_price_s, 0) * baseline_demand_t
+
+    All other customers (non-participating residential/commercial and
+    industrial) pay flat_rate * demand_t.
+
+    When scan_multipliers is None the ladder runs from 1.0 to 1.5 in
+    10-percentage-point steps, plus one capping multiplier whose strike sits
+    `headroom` dollars above the highest market price.
+
+    Residential/commercial revenue is scaled by sf; industrial revenue is not.
+    All outputs are written to out_path.
+
+    Returns:
+        (pandas.DataFrame, dict, pandas.DataFrame): the selected design, the
+        seasonal option prices, and the multiplier trajectory.
+    """
+    dso_num = str(dso_num)
+    sf = float(sf)
+    flat_rate = float(design["flat_rate"])
+    subscription_rates = {
+        s: float(design["subscription_rate"][s]) for s in seasons_dict
+    }
+    total_expenses = float(sum(design["dso_expenses"][s] for s in seasons_dict))
+
+    # SA: options START -- explicit multiplier ladder
+    # Stepped ladder: 1.0 (strike = subscription price) up to max_multiplier.
+    market_max = max(float(np.asarray(market_price[s], dtype=float).max())
+                     for s in seasons_dict)
+    target_price = market_max + float(headroom)
+    min_rate = min(subscription_rates[s] for s in seasons_dict)
+    cap_multiplier = (target_price / min_rate) if min_rate > 0 else None
+
+    if scan_multipliers is None:
+        n_steps = int(round((float(max_multiplier) - 1.0) / float(step))) + 1
+        ladder = [round(1.0 + i * float(step), 6) for i in range(n_steps)]
+        if cap_multiplier is not None and cap_multiplier > ladder[-1]:
+            ladder.append(round(cap_multiplier, 6))
+        scan_multipliers = tuple(ladder)
+
+    # Ladder points excluding the cap, used by the billing-selection rules
+    ladder_only = tuple(
+        m for m in scan_multipliers
+        if cap_multiplier is None or m < cap_multiplier - 1e-9
+    )
+
+    print(f"\nDSO {dso_num}: option-price ladder")
+    print(f"  step = {step}, max = {max_multiplier}, "
+          f"headroom = ${headroom:.2f}/kWh")
+    print(f"  market price maximum = ${market_max:.6f}/kWh")
+    print(f"  capping strike       = ${target_price:.6f}/kWh")
+    for s in seasons_dict:
+        print(f"  {s}: subscription price ${subscription_rates[s]:.6f}/kWh")
+    print(f"\n  {'Multiplier':>12}{'Strike ($/kWh)':>18}{'Note':>22}")
+    print("  " + "-" * 50)
+    for m in scan_multipliers:
+        note = ""
+        if cap_multiplier is not None and abs(m - cap_multiplier) < 1e-9:
+            note = "cap: never in money"
+        elif abs(m - 1.0) < 1e-9:
+            note = "= subscription price"
+        strikes = "/".join(f"{m * subscription_rates[s]:.6f}"
+                           for s in seasons_dict)
+        print(f"  {m:>12.4f}{strikes:>18}{note:>22}")
+    print()
+    # SA: options END
+
+    # ---- classify meters ----
+    option_meters, flat_rc_meters, flat_industrial_meters = [], [], []
+    for meter, info in metadata["billingmeters"].items():
+        tc = info["tariff_class"]
+        if tc in ("residential", "commercial"):
+            (option_meters if info["cust_participating"]
+             else flat_rc_meters).append(meter)
+        elif tc == "industrial":
+            flat_industrial_meters.append(meter)
+
+    # Per-class meter lists reused by the energy and settlement reporting
+    class_meters = {
+        "residential_participating": [
+            m for m in option_meters
+            if metadata["billingmeters"][m]["tariff_class"] == "residential"],
+        "commercial_participating": [
+            m for m in option_meters
+            if metadata["billingmeters"][m]["tariff_class"] == "commercial"],
+        "residential_nonparticipating": [
+            m for m in flat_rc_meters
+            if metadata["billingmeters"][m]["tariff_class"] == "residential"],
+        "commercial_nonparticipating": [
+            m for m in flat_rc_meters
+            if metadata["billingmeters"][m]["tariff_class"] == "commercial"],
+        "industrial": flat_industrial_meters,
+    }
+
+    # ---- precompute per-season arrays ----
+    price, option_demand, option_volume = {}, {}, {}
+    flat_rc_energy = 0.0
+    flat_industrial_energy = 0.0
+    for s in seasons_dict:
+        index = demand_df[s].index
+        price[s] = np.asarray(market_price[s], dtype=float)[:, None]
+        option_demand[s] = demand_df[s].loc[index, option_meters].to_numpy(float)
+        option_volume[s] = bl_demand_df[s].loc[index, option_meters].to_numpy(float)
+        flat_rc_energy += float(
+            demand_df[s].loc[index, flat_rc_meters].to_numpy(float).sum()
+        )
+        flat_industrial_energy += float(
+            demand_df[s].loc[index, flat_industrial_meters].to_numpy(float).sum()
+        )
+
+    # ---- flat-rate revenue does not depend on the multiplier ----
+    flat_revenue = (
+            sf * flat_rate * flat_rc_energy + flat_rate * flat_industrial_energy
+    )
+
+    def option_revenue(multiplier):
+        revenue = 0.0
+        for s in seasons_dict:
+            option_price = float(multiplier) * subscription_rates[s]
+            payoff = np.maximum(price[s] - option_price, 0.0)
+            revenue += float(
+                (price[s] * option_demand[s] - payoff * option_volume[s]).sum()
+            )
+        return sf * revenue
+
+    # ---- per-class annual energy at DSO scale; fixed across multipliers ----
+    # Residential and commercial are scaled by sf; industrial is already at
+    # DSO scale in the source data.
+    energy_by_class = {}
+    for label in ("residential", "commercial"):
+        all_cols = [m for m in metadata["billingmeters"]
+                    if metadata["billingmeters"][m]["tariff_class"] == label]
+        energy_by_class[label] = sf * sum(
+            float(demand_df[s]
+                  .loc[:, [c for c in all_cols if c in demand_df[s].columns]]
+                  .to_numpy(float).sum())
+            for s in seasons_dict
+        )
+    for label in ("residential_participating", "commercial_participating"):
+        energy_by_class[label] = sf * sum(
+            float(demand_df[s]
+                  .loc[:, [c for c in class_meters[label]
+                           if c in demand_df[s].columns]]
+                  .to_numpy(float).sum())
+            for s in seasons_dict
+        )
+    energy_by_class["industrial"] = sum(
+        float(demand_df[s]
+              .loc[:, [c for c in class_meters["industrial"]
+                       if c in demand_df[s].columns]]
+              .to_numpy(float).sum())
+        for s in seasons_dict
+    )
+
+    def settlement_detail(multiplier):
+        """Hourly settlement detail. For each hour and customer class, reports
+        how much energy settles at the option strike, at the market price, or
+        at the flat rate, together with the resulting revenue.
+
+        All energy and revenue columns are at DSO scale: residential and
+        commercial quantities are multiplied by sf, while industrial
+        quantities are already at DSO scale. This keeps revenue / energy
+        interpretable as a $/kWh price on every row.
+
+        Note that energy_at_market_price_kwh is signed: it is negative in
+        in-the-money hours where demand falls below baseline, which reflects
+        the customer being paid for consuming less than their baseline.
+        """
+        frames = []
+        for s in seasons_dict:
+            option_price = float(multiplier) * subscription_rates[s]
+            mp = np.asarray(market_price[s], dtype=float)
+            itm = mp > option_price
+            times = [str(t) for t in demand_df[s].index]
+            n = len(times)
+
+            # Participating residential and commercial: option settlement
+            for label in ("residential_participating",
+                          "commercial_participating"):
+                cols = [c for c in class_meters[label]
+                        if c in demand_df[s].columns]
+                if not cols:
+                    continue
+                d = demand_df[s].loc[:, cols].to_numpy(float).sum(axis=1) * sf
+                b = bl_demand_df[s].loc[:, cols].to_numpy(float).sum(axis=1) * sf
+                e_option = np.where(itm, b, 0.0)
+                frames.append(pd.DataFrame({
+                    "time": times,
+                    "season": s,
+                    "customer_class": label,
+                    "settlement_basis": "option",
+                    "market_price": mp,
+                    "option_price": option_price,
+                    "in_the_money": itm,
+                    "demand_kwh": d,
+                    "baseline_kwh": b,
+                    "energy_at_option_price_kwh": e_option,
+                    "energy_at_market_price_kwh": d - e_option,
+                    "energy_at_flat_rate_kwh": np.zeros(n),
+                    "revenue": (mp * d
+                                - np.maximum(mp - option_price, 0.0) * b),
+                }))
+
+            # Everyone else: flat-rate settlement
+            for label, scale in [
+                ("residential_nonparticipating", sf),
+                ("commercial_nonparticipating", sf),
+                ("industrial", 1.0),
+            ]:
+                cols = [c for c in class_meters[label]
+                        if c in demand_df[s].columns]
+                if not cols:
+                    continue
+                d = demand_df[s].loc[:, cols].to_numpy(float).sum(axis=1) * scale
+                frames.append(pd.DataFrame({
+                    "time": times,
+                    "season": s,
+                    "customer_class": label,
+                    "settlement_basis": "flat",
+                    "market_price": mp,
+                    "option_price": np.nan,
+                    "in_the_money": False,
+                    "demand_kwh": d,
+                    "baseline_kwh": np.nan,
+                    "energy_at_option_price_kwh": np.zeros(n),
+                    "energy_at_market_price_kwh": np.zeros(n),
+                    "energy_at_flat_rate_kwh": d,
+                    "revenue": flat_rate * d,
+                }))
+
+        return (pd.concat(frames, ignore_index=True)
+                .sort_values(["time", "customer_class"])
+                .reset_index(drop=True))
+
+    # ---- evaluate the specified multipliers ----
+    trajectory = []
+    participation = []          # per-multiplier, per-class settlement stats
+
+    for candidate in scan_multipliers:
+        opt_rev = option_revenue(candidate)
+        total_rev = opt_rev + flat_revenue
+
+        detail = settlement_detail(candidate)
+
+        # The hourly detail must reconcile to the aggregate revenue
+        recon = float(detail["revenue"].sum())
+        if abs(recon - total_rev) > max(1.0, 1e-9 * abs(total_rev)):
+            print(f"  WARNING multiplier {candidate:.2f}: hourly detail "
+                  f"${recon:,.2f} does not match aggregate ${total_rev:,.2f}")
+
+        if save and save_settlement_detail:
+            detail.to_csv(
+                os.path.join(
+                    out_path,
+                    f"DSO_{dso_num}_option_settlement_mult{candidate:.2f}.csv"),
+                index=False,
+            )
+
+        opt_capped = float(detail["energy_at_option_price_kwh"].sum())
+        opt_market = float(detail["energy_at_market_price_kwh"].sum())
+
+        # ---- settlement participation stats by customer class ----
+        rev_option = np.where(detail["in_the_money"],
+                              detail["option_price"].fillna(0.0)
+                              * detail["energy_at_option_price_kwh"],
+                              0.0)
+        detail_rev_market = detail["revenue"].to_numpy(float) - rev_option
+
+        rc_classes = ["residential_participating", "commercial_participating",
+                      "residential_nonparticipating",
+                      "commercial_nonparticipating"]
+        part_classes = ["residential_participating",
+                        "commercial_participating"]
+
+        is_rc = detail["customer_class"].isin(rc_classes)
+        rc_rev = float(detail.loc[is_rc, "revenue"].sum())
+        rc_energy = float(detail.loc[is_rc, "demand_kwh"].sum())
+
+        is_part = detail["customer_class"].isin(part_classes)
+        part_rev = float(detail.loc[is_part, "revenue"].sum())
+        part_energy = float(detail.loc[is_part, "demand_kwh"].sum())
+
+        for cls in ("residential_participating", "commercial_participating"):
+            sel = (detail["customer_class"] == cls).to_numpy()
+            if not sel.any():
+                continue
+            c = detail.loc[sel]
+            n_tot = int(sel.sum())
+            n_itm = int(c["in_the_money"].sum())
+            e_tot = float(c["demand_kwh"].sum())
+            e_opt = float(c["energy_at_option_price_kwh"].sum())
+            r_tot = float(c["revenue"].sum())
+            r_opt = float(rev_option[sel].sum())
+            participation.append({
+                "multiplier": float(candidate),
+                "customer_class": cls,
+                "option_price": float(c["option_price"].iloc[0]),
+                "hours_total": n_tot,
+                "hours_at_option_price": n_itm,
+                "pct_hours_at_option_price": 100.0 * n_itm / n_tot,
+                "demand_kwh": e_tot,
+                "energy_at_option_price_kwh": e_opt,
+                "energy_at_market_price_kwh":
+                    float(c["energy_at_market_price_kwh"].sum()),
+                "pct_energy_at_option_price":
+                    100.0 * e_opt / e_tot if e_tot else 0.0,
+                "revenue_total": r_tot,
+                "revenue_at_option_price": r_opt,
+                "revenue_at_market_price": float(detail_rev_market[sel].sum()),
+                "pct_revenue_at_option_price":
+                    100.0 * r_opt / r_tot if r_tot else 0.0,
+                "pct_of_rc_revenue": 100.0 * r_tot / rc_rev if rc_rev else 0.0,
+                "pct_of_rc_energy":
+                    100.0 * e_tot / rc_energy if rc_energy else 0.0,
+                "pct_of_participating_rc_revenue":
+                    100.0 * r_tot / part_rev if part_rev else 0.0,
+                "pct_of_participating_rc_energy":
+                    100.0 * e_tot / part_energy if part_energy else 0.0,
+                "participating_rc_revenue_total": part_rev,
+                "participating_rc_energy_total": part_energy,
+                "rc_revenue_total": rc_rev,
+                "rc_energy_total": rc_energy,
+                "avg_price_at_option_price":
+                    r_opt / e_opt if e_opt else np.nan,
+                "avg_price_overall": r_tot / e_tot if e_tot else np.nan,
+            })
+
+        row = {
+            "multiplier": float(candidate),
+            "option_revenue_M": opt_rev / 1e6,
+            "flat_revenue_M": flat_revenue / 1e6,
+            "total_revenue_M": total_rev / 1e6,
+            "dso_expenses_M": total_expenses / 1e6,
+            "expense_coverage_percent": 100.0 * total_rev / total_expenses,
+            "residential_energy_kwh": energy_by_class["residential"],
+            "residential_participating_energy_kwh":
+                energy_by_class["residential_participating"],
+            "commercial_energy_kwh": energy_by_class["commercial"],
+            "commercial_participating_energy_kwh":
+                energy_by_class["commercial_participating"],
+            "industrial_energy_kwh": energy_by_class["industrial"],
+            "energy_settled_at_option_price_kwh": opt_capped,
+            "energy_settled_at_market_price_kwh": opt_market,
+            "option_capped_share_percent": (
+                100.0 * opt_capped / (opt_capped + opt_market)
+                if (opt_capped + opt_market) else 0.0),
+        }
+        for s in seasons_dict:
+            mp = np.asarray(market_price[s], dtype=float)
+            row[f"{s}_option_price"] = float(candidate) * subscription_rates[s]
+            row[f"{s}_hours_in_the_money_percent"] = 100.0 * float(
+                (mp > float(candidate) * subscription_rates[s]).mean())
+        trajectory.append(row)
+
+    trajectory_df = pd.DataFrame(trajectory)
+    participation_df = (pd.DataFrame(participation)
+                        .sort_values(["customer_class", "multiplier"])
+                        .reset_index(drop=True))
+
+    print("\n" + "=" * 100)
+    print(f"DSO {dso_num}: OPTION SETTLEMENT BY CUSTOMER CLASS")
+    print("=" * 100)
+    for cls in ("residential_participating", "commercial_participating"):
+        s = participation_df[participation_df["customer_class"] == cls]
+        if s.empty:
+            continue
+        print(f"\n--- {cls} ---")
+        print(f"{'Mult':>8}{'Strike':>10}{'Hrs@opt':>10}{'%Hrs':>8}"
+              f"{'%Energy':>10}{'%Revenue':>11}{'Rev($M)':>12}{'%PartRC':>10}")
+        print("-" * 90)
+        for _, r in s.iterrows():
+            print(f"{r['multiplier']:>8.2f}{r['option_price']:>10.5f}"
+                  f"{int(r['hours_at_option_price']):>10d}"
+                  f"{r['pct_hours_at_option_price']:>8.1f}"
+                  f"{r['pct_energy_at_option_price']:>10.1f}"
+                  f"{r['pct_revenue_at_option_price']:>11.1f}"
+                  f"{r['revenue_total'] / 1e6:>12,.1f}"
+                  f"{r['pct_of_participating_rc_revenue']:>10.1f}")
+    print("=" * 100 + "\n")
+
+    print("\n" + "=" * 86)
+    print(f"DSO {dso_num}: REVENUE VERSUS OPTION MULTIPLIER (MILLIONS OF DOLLARS)")
+    print("=" * 86)
+    print(f"{'Multiplier':<12}{'Option':>14}{'Flat':>14}"
+          f"{'Total':>14}{'Expenses':>14}{'Coverage':>14}")
+    print("-" * 86)
+    for _, r in trajectory_df.iterrows():
+        print(f"{r['multiplier']:<12.2f}{r['option_revenue_M']:>14,.1f}"
+              f"{r['flat_revenue_M']:>14,.1f}{r['total_revenue_M']:>14,.1f}"
+              f"{r['dso_expenses_M']:>14,.1f}"
+              f"{r['expense_coverage_percent']:>13.2f}%")
+    print("=" * 86 + "\n")
+
+        # ---- select the multiplier to bill, with no search ----
+    # SA: options -- the billed multiplier is chosen explicitly so the result
+    # is traceable. The full ladder is retained in the trajectory outputs.
+    def coverage_at(m):
+        row = trajectory_df[
+            np.isclose(trajectory_df["multiplier"], m, atol=1e-9)]
+        return (float(row["expense_coverage_percent"].iloc[0])
+                if not row.empty else np.nan)
+
+    rule = str(billed_multiplier).strip().lower() \
+        if isinstance(billed_multiplier, str) else None
+
+    if rule is None:
+        multiplier = float(billed_multiplier)
+        selection_rule = f"explicit ({multiplier:.4f})"
+        if not any(np.isclose(multiplier, m, atol=1e-9)
+                   for m in scan_multipliers):
+            print(f"DSO {dso_num}: billing at multiplier {multiplier:.4f}, "
+                  "which is not on the scanned ladder. Its revenue is "
+                  "computed directly.")
+    elif rule == "baseline":
+        multiplier = 1.0
+        selection_rule = "baseline (strike = subscription price)"
+    elif rule == "ladder_max":
+        multiplier = float(max(ladder_only))
+        selection_rule = f"ladder_max ({multiplier:.4f})"
+    elif rule == "cap":
+        if cap_multiplier is None:
+            raise ValueError("No capping multiplier is available.")
+        multiplier = float(cap_multiplier)
+        selection_rule = f"cap ({multiplier:.4f})"
+        print(f"DSO {dso_num}: billing at the capping multiplier. The option "
+              "is out of the money in every hour, so the baseline volume "
+              "does not affect any bill.")
+    elif rule == "min_recovering":
+        recovering = [
+            m for m in ladder_only
+            if coverage_at(m) >= 100.0
+        ]
+        if recovering:
+            multiplier = float(min(recovering))
+            selection_rule = f"min_recovering ({multiplier:.4f})"
+        else:
+            multiplier = float(max(ladder_only))
+            best = np.nanmax(trajectory_df["expense_coverage_percent"])
+            selection_rule = f"min_recovering -> ladder_max ({multiplier:.4f})"
+            print(f"DSO {dso_num}: no ladder multiplier recovers expenses "
+                  f"(best coverage {best:.2f}%). Billing at the top of the "
+                  f"ladder, {multiplier:.4f}.")
+    else:
+        raise ValueError(
+            f"billed_multiplier must be a number, 'baseline', 'ladder_max', "
+            f"'cap', or 'min_recovering'; got {billed_multiplier!r}")
+
+    selected_option_revenue = option_revenue(multiplier)
+    total_revenue = selected_option_revenue + flat_revenue
+    option_prices = {s: multiplier * subscription_rates[s] for s in seasons_dict}
+
+    # Warn when the chosen strike leaves the option permanently worthless
+    for s in seasons_dict:
+        season_max = float(np.asarray(market_price[s], dtype=float).max())
+        if option_prices[s] >= season_max:
+            print(f"DSO {dso_num}, {s}: the strike "
+                  f"${option_prices[s]:.6f}/kWh is at or above the seasonal "
+                  f"market maximum ${season_max:.6f}/kWh, so the option "
+                  "never pays out and the baseline volume is irrelevant.")
+
+    # ---- collect and report the selected design ----
+    results = {
+        "option_multiplier": multiplier,
+        "cap_multiplier": cap_multiplier,
+        "market_price_max": market_max,
+        "target_strike": target_price,
+        "flat_rate": flat_rate,
+        "option_revenue": selected_option_revenue,
+        "flat_revenue": flat_revenue,
+        "flat_rc_energy": flat_rc_energy,
+        "flat_industrial_energy": flat_industrial_energy,
+        "total_revenue": total_revenue,
+        "dso_expenses": total_expenses,
+        "revenue_difference": total_revenue - total_expenses,
+        "expense_coverage_percent": 100.0 * total_revenue / total_expenses,
+        "option_meter_count": len(option_meters),
+        "flat_rc_meter_count": len(flat_rc_meters),
+        "flat_industrial_meter_count": len(flat_industrial_meters),
+        "residential_energy_kwh": energy_by_class["residential"],
+        "residential_participating_energy_kwh":
+            energy_by_class["residential_participating"],
+        "commercial_energy_kwh": energy_by_class["commercial"],
+        "commercial_participating_energy_kwh":
+            energy_by_class["commercial_participating"],
+        "industrial_energy_kwh": energy_by_class["industrial"],
+                "billed_multiplier_rule": selection_rule,
+        "billed_multiplier_setting": str(billed_multiplier),
+    }
+    for s in seasons_dict:
+        results[f"{s}_base_option_price"] = subscription_rates[s]
+        results[f"{s}_option_price"] = option_prices[s]
+
+    print("\n" + "=" * 72)
+    print(f"DSO {dso_num}: OPTION TARIFF DESIGN")
+    print("=" * 72)
+    print(f"Option multiplier:  {multiplier:.6f}")
+    for s in seasons_dict:
+        print(f"  {s}: base ${subscription_rates[s]:.6f}/kWh"
+              f" -> option ${option_prices[s]:.6f}/kWh")
+    print(f"Flat rate:          ${flat_rate:.6f}/kWh")
+    print(f"Option revenue:     ${selected_option_revenue:,.2f}")
+    print(f"Flat revenue:       ${flat_revenue:,.2f}")
+    print(f"Total revenue:      ${total_revenue:,.2f}")
+    print(f"DSO expenses:       ${total_expenses:,.2f}")
+    print(f"Revenue difference: ${results['revenue_difference']:,.2f}")
+    print(f"Expense coverage:   {results['expense_coverage_percent']:.4f}%")
+    print("=" * 72 + "\n")
+
+    results_df = pd.DataFrame([results])
+
+    if save:
+        trajectory_df.to_csv(
+            os.path.join(out_path,
+                         f"DSO_{dso_num}_option_multiplier_trajectory.csv"),
+            index=False,
+        )
+        results_df.to_csv(
+            os.path.join(out_path, f"DSO_{dso_num}_option_tariff_design.csv"),
+            index=False,
+        )
+
+        # ---- trajectory plot ----
+        fig, ax = plt.subplots(figsize=(10, 6))
+        for col, color, marker, label in [
+            ("dso_expenses_M", "red", "o", "DSO expenses"),
+            ("flat_revenue_M", "tab:green", "s", "Flat revenue"),
+            ("option_revenue_M", "tab:blue", "^", "Option revenue"),
+            ("total_revenue_M", "tab:orange", "d", "Option + flat revenue"),
+        ]:
+            ax.plot(trajectory_df["multiplier"], trajectory_df[col],
+                    color=color, marker=marker, linewidth=1.8,
+                    linestyle="--" if col == "dso_expenses_M" else "-",
+                    label=label)
+        ax.set_xlabel("Option-price multiplier")
+        ax.set_ylabel("Annual amount ($M)")
+        ax.set_title(f"DSO {dso_num}: Revenue versus option multiplier")
+        ax.grid(alpha=0.3)
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(os.path.join(
+            out_path, f"DSO_{dso_num}_option_multiplier_trajectory.png"), dpi=300)
+        plt.close(fig)
+
+        # ---- settlement participation CSV and figure ----
+        participation_df.to_csv(
+            os.path.join(out_path,
+                         f"DSO_{dso_num}_option_participation.csv"),
+            index=False,
+        )
+
+        fig, axes = plt.subplots(2, 2, figsize=(15, 9))
+        style = {"residential_participating": ("tab:blue", "o"),
+                 "commercial_participating": ("tab:orange", "s")}
+        for ax, col, title, ylab in [
+            (axes[0, 0], "pct_hours_at_option_price",
+             "Hours settled at the option price", "% of hours"),
+            (axes[0, 1], "pct_energy_at_option_price",
+             "Energy settled at the option price", "% of class energy"),
+            (axes[1, 0], "pct_revenue_at_option_price",
+             "Revenue collected at the option price", "% of class revenue"),
+            (axes[1, 1], "pct_of_participating_rc_revenue",
+             "Class share of participating R/C revenue",
+             "% of participating R/C revenue"),
+        ]:
+            for cls, (color, marker) in style.items():
+                s = participation_df[participation_df["customer_class"] == cls]
+                if s.empty:
+                    continue
+                ax.plot(s["multiplier"], s[col], color=color, marker=marker,
+                        linewidth=1.8, label=cls.replace("_", " "))
+            ax.set_xlabel("Option-price multiplier")
+            ax.set_ylabel(ylab)
+            ax.set_title(title)
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=9)
+        fig.suptitle(f"DSO {dso_num}: option settlement vs multiplier",
+                     fontsize=14)
+        fig.tight_layout()
+        fig.savefig(os.path.join(
+            out_path, f"DSO_{dso_num}_option_participation.png"),
+            dpi=300, bbox_inches="tight")
+        plt.close(fig)
+
+        # ---- annual diagnostics ----
+        annual_rows = []
+        for s in seasons_dict:
+            mp = np.asarray(market_price[s], dtype=float)
+            annual_rows.append(pd.DataFrame({
+                "time": pd.to_datetime(demand_df[s].index),
+                "season": s,
+                "market_price": mp,
+                "subscription_rate": subscription_rates[s],
+                "option_price": option_prices[s],
+                "option_payoff": np.maximum(mp - option_prices[s], 0.0),
+                "option_load": option_demand[s].sum(axis=1),
+            }))
+        annual_df = (
+            pd.concat(annual_rows, ignore_index=True)
+            .sort_values("time")
+            .reset_index(drop=True)
+        )
+        annual_df.to_csv(
+            os.path.join(out_path, f"DSO_{dso_num}_option_diagnostics.csv"),
+            index=False,
+        )
+
+        # Reindex onto a continuous hourly axis so any missing hours break the
+        # line rather than being bridged by a straight segment
+        plot_df = annual_df.set_index("time").reindex(
+            pd.date_range(annual_df["time"].min(),
+                          annual_df["time"].max(), freq="h")
+        )
+
+        # Report how often the option is in the money
+        for s in seasons_dict:
+            sub = annual_df[annual_df["season"] == s]
+            share = 100.0 * float((sub["market_price"]
+                                   > sub["option_price"]).mean())
+            print(f"DSO {dso_num}, {s}: market price exceeds the option price "
+                  f"in {share:.1f}% of hours "
+                  f"(option ${option_prices[s]:.6f}/kWh)")
+
+        fig = plt.figure(figsize=(16, 11))
+        gs = fig.add_gridspec(2, 2)
+        ax0 = fig.add_subplot(gs[0, :])
+        ax1 = fig.add_subplot(gs[1, 0])
+        ax2 = fig.add_subplot(gs[1, 1])
+
+        ax0.plot(plot_df.index, plot_df["market_price"],
+                 linewidth=0.6, color="tab:blue", label="Market price")
+        ax0.plot(plot_df.index, plot_df["option_price"],
+                 linewidth=1.8, color="red", drawstyle="steps-post",
+                 label="Option price (seasonal)")
+        ax0.plot(plot_df.index, plot_df["subscription_rate"],
+                 linewidth=1.5, color="green", linestyle="--",
+                 drawstyle="steps-post", label="Subscription rate (seasonal)")
+        ax0.set_title(f"DSO {dso_num}: market price and option price, full year "
+                      f"(multiplier = {multiplier:.3f})")
+        ax0.set_xlabel("Time")
+        ax0.set_ylabel("$/kWh")
+        ax0.grid(alpha=0.3)
+        ax0.legend(ncol=3, fontsize=9)
+
+        ax1.hist(annual_df["market_price"], bins=80, density=True,
+                 alpha=0.75, edgecolor="black")
+        for s, color in zip(seasons_dict,
+                            ["red", "darkorange", "purple", "brown"]):
+            ax1.axvline(option_prices[s], color=color, linewidth=1.5,
+                        label=f"{s} option price")
+        ax1.set_title("Annual market-price probability density")
+        ax1.set_xlabel("Market price ($/kWh)")
+        ax1.set_ylabel("Probability density")
+        ax1.grid(alpha=0.3)
+        ax1.legend(fontsize=9)
+
+        ldc = np.sort(annual_df["option_load"].to_numpy(float))[::-1]
+        exceedance = 100.0 * np.arange(1, len(ldc) + 1) / len(ldc)
+        ax2.plot(exceedance, ldc, linewidth=1.3, color="tab:blue")
+        ax2.set_title("Participating R/C annual load-duration curve")
+        ax2.set_xlabel("Percentage of time load is exceeded (%)")
+        ax2.set_ylabel("Aggregate load (kW)")
+        ax2.grid(alpha=0.3)
+
+        fig.suptitle(f"DSO {dso_num}: option design diagnostics", fontsize=14)
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_path,
+                                 f"DSO_{dso_num}_option_diagnostics.png"),
+                    dpi=300, bbox_inches="tight")
+        plt.close(fig)
+
+        print(f"Option design outputs written to:\n{out_path}\n")
+
+    return results_df, option_prices, trajectory_df
+
+# =========================== #SA: END OPTIONS ===========================
+
 def calculate_tariff_prices(
     case_path,
     base_case_path,
@@ -1489,8 +2363,9 @@ def calculate_tariff_prices(
     industrial_file,
     rate_scenario,
     trans_cost_balance_method=None,
-    include_RT = True,
-    bl_demand_df_multiplier=1.0,
+    include_RT=True,
+    bl_demand_df_multiplier=1.0, #SA
+    mult_case='time_varying',  #SA
 ):
     """Determines the prices that ensure enough revenue is collected to recover the 
     DSO's expenses.
@@ -1532,11 +2407,14 @@ def calculate_tariff_prices(
     trans_df.rename(columns=monthsdict, inplace=True)
 
     # Specify price components that do not vary in time or by consumer type
-    fixed_charge = tariff["DSO_" + dso_num]["base_connection_charge"]
+    #fixed_charge = tariff["DSO_" + dso_num]["base_connection_charge"] #SA: fixed charge is now based on tariff class
     trans_retail_scale = tariff["DSO_" + dso_num]["transactive_LMP_multiplier"]
 
     # Initialize the prices dictionary
     prices = {}
+
+    #Only the subscription and options branches assign this
+    trans_volumetric_rate_for_sub = None
 
     # Determine the prices that ensure enough revenue is collected to recover the DSO's
     # expenses for each rate considered in the respective Rate Scenario
@@ -1552,6 +2430,10 @@ def calculate_tariff_prices(
 
         # Iterate through each consumer to find certain components
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
             # Calculate the necessary rate components for residential and commercial
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -1594,7 +2476,12 @@ def calculate_tariff_prices(
         rev_demand_charge_i = tariff["DSO_" + dso_num]["industrial"][
             "demand_charge"
         ] * sum(energy_sum_df.loc[("industrial", "demand_quantity"), m] for m in months)
-        rev_fixed_charge_i = fixed_charge * len(months) * num_ind_cust
+
+        #SA: fixed charge is now based on tariff class START
+        fixed_charge_i = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_i = fixed_charge_i * len(months) * num_ind_cust
+        #SA: fixed charge is now based on tariff class END
+
         total_tier_credit_i = sum(
             calculate_tier_credit(
                 dso_num,
@@ -1645,6 +2532,11 @@ def calculate_tariff_prices(
         # the time-of-use rate
         for s in seasons_dict:
             for each in metadata["billingmeters"]:
+                #SA: fixed charge is now based on tariff class START
+                tariff_class = metadata["billingmeters"][each]["tariff_class"]
+                fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+                #SA: fixed charge is now based on tariff class END
+
                 # Calculate the necessary rate components for residential and commercial
                 # consumers
                 if metadata["billingmeters"][each]["tariff_class"] in [
@@ -1707,9 +2599,14 @@ def calculate_tariff_prices(
                 energy_sum_df.loc[("industrial", "demand_quantity"), m]
                 for m in seasons_dict[s]
             )
+
+            #SA: fixed charge is now based on tariff class START
+            industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
             rev_fixed_charge_tou_i[s] = (
-                fixed_charge * len(seasons_dict[s]) * num_ind_cust
+                industrial_fixed_charge * len(seasons_dict[s]) * num_ind_cust
             )
+            # SA: fixed charge is now based on tariff class END
+
             total_tier_credit_tou_i[s] = sum(
                 calculate_tier_credit(
                     dso_num,
@@ -1750,6 +2647,11 @@ def calculate_tariff_prices(
         # Iterate through each consumer to allocate costs according to the tariff under 
         # which they take service
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
+
             # Calculate the necessary rate components for residential and commercial
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -1840,7 +2742,12 @@ def calculate_tariff_prices(
         rev_demand_charge_flat_i = tariff["DSO_" + dso_num]["industrial"][
             "demand_charge"
         ] * sum(energy_sum_df.loc[("industrial", "demand_quantity"), m] for m in months)
-        rev_fixed_charge_flat_i = fixed_charge * len(months) * num_ind_cust
+
+        #SA: fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_flat_i = industrial_fixed_charge * len(months) * num_ind_cust
+        #SA: fixed charge is now based on tariff class END
+
         total_tier_credit_flat_i = sum(
             calculate_tier_credit(
                 dso_num,
@@ -1876,8 +2783,8 @@ def calculate_tariff_prices(
         ) / (sf * total_consumption_flat_rc + total_consumption_flat_i)
     elif rate_scenario == "subscription":
         # Load in necessary data for the time-of-use rate
-        parent_path = os.path.dirname(case_path) #SA:521
-        tou_params = load_json(parent_path, "time_of_use_parameters.json", False)
+        parent_path = os.path.dirname(case_path)  #SA
+        tou_params = load_json(parent_path, "time_of_use_parameters.json", False) #SA
 
         # Create a mapping between month name and month number
         month_map = {
@@ -1916,6 +2823,61 @@ def calculate_tariff_prices(
             / 1000
         )
 
+        #SA: START---Calculate volumetric rate for subscription using the same closed-form solution as the transactive case, forcing trans_cost_balance_method = "volumetric" and include_RT = False.
+        # Calculate trans_volumetric_rate_for_sub using the same closed-form
+        # solution as the transactive case, forcing trans_cost_balance_method
+        # = "volumetric" and include_RT = False.
+        dso_expenses_trans = get_total_dso_costs(case_path, dso_num, "transactive")
+
+        total_consumption_trans_rc_sub = 0
+        rev_DA_energy_charge_trans_rc_sub = 0
+        rev_fixed_charge_trans_rc_sub = 0
+        rev_DA_energy_charge_trans_i_sub = 0
+
+        for each in metadata["billingmeters"]:
+            # SA:826 fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            trans_fixed_charge_for_sub = get_base_connection_charge(tariff, dso_num, tariff_class)
+            # SA:826 fixed charge is now based on tariff class END
+
+            if metadata["billingmeters"][each]["tariff_class"] in ["residential", "commercial"]:
+                total_consumption_trans_rc_sub += meter_df.loc[(each, "kw-hr"), "sum"]
+                rev_fixed_charge_trans_rc_sub += trans_fixed_charge_for_sub * len(months)
+                rev_DA_energy_charge_trans_rc_sub += (
+                        trans_df.loc[(each, "DA_cost"), "sum"] * trans_retail_scale
+                )
+            elif metadata["billingmeters"][each]["tariff_class"] == "industrial":
+                rev_DA_energy_charge_trans_i_sub += (
+                        trans_df.loc[(each, "DA_cost"), "sum"] * trans_retail_scale
+                )
+
+        total_consumption_trans_i_sub = energy_sum_df.loc[("industrial", "kw-hr"), "sum"]
+
+        # SA:826 fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_trans_i_sub = industrial_fixed_charge * len(months) * num_ind_cust
+        # SA:826 fixed charge is now based on tariff class END
+
+        indust_df_sub = load_indust_data(industrial_file, range(1, 2)) * 1000
+        rev_DA_energy_charge_trans_i_sub += (
+                indust_df_sub.loc[0, "Bus" + dso_num]
+                * da_lmp_stats.loc[:, "da_lmp" + dso_num].sum()
+        )
+
+        trans_volumetric_rate_for_sub = (
+                                                dso_expenses_trans
+                                                - sf * (
+                                                        rev_DA_energy_charge_trans_rc_sub
+                                                        + rev_fixed_charge_trans_rc_sub
+                                                )
+                                                - (
+                                                        rev_fixed_charge_trans_i_sub
+                                                        + rev_DA_energy_charge_trans_i_sub
+                                                )
+                                        ) / (sf * total_consumption_trans_rc_sub + total_consumption_trans_i_sub)
+
+        #SA: END---- Calculate volumetric rate for subscription using the same closed-form solution as the transactive case, forcing trans_cost_balance_method = "volumetric" and include_RT = False.
+        
         # Initialize the demand and baseline demand profiles for their seasonal 
         # aggregation
         demand_df = {s: 0 for s in seasons_dict}
@@ -1941,34 +2903,40 @@ def calculate_tariff_prices(
             # Load in and combine the hourly baseline demand profiles and the hourly 
             # demand profiles for each month in the season being considered
             for m in seasons_dict[s]:
-                 
-                print("Base Path: ", os.path.join(
-                    base_case_path,))
-                if m == seasons_dict[s][0]: 
-                    parent_path = os.path.dirname(case_path) #SA:521
+                #SA
+                fname = (
+                    "Substation_" + dso_num + "_baseline_demand_by_meter.h5"
+                    if mult_case == "time_varying"
+                    else "Substation_" + dso_num + "_baseline_demand_by_meter_" + mult_case + ".h5"
+                )
+                parent_path = os.path.dirname(case_path)  #SA
+
+                if m == seasons_dict[s][0]:
                     bl_demand_df[s] = pd.read_hdf(
                         os.path.join(
                             base_case_path,
                             [
                                 p
-                                for p in os.listdir(parent_path) #SA:521
-                                if len(p)>10
+                                for p in os.listdir(parent_path)  #SA
+                                if len(p) > 10
                                     if p[7:9] == month_map[m]
                             ][0],
-                            "Substation_" + dso_num,
-                            "Substation_" + dso_num + "_baseline_demand_by_meter.h5",
+                            "Substation_" + dso_num, fname, #SA
                         ),
                         key="demand",
                         mode="r",
-                        # format="table",
                     )
+
+                    #SA: Add a multiplier to the baseline demand
+                    bl_demand_df[s] = bl_demand_df[s] * float(bl_demand_df_multiplier)
+
                     demand_df[s] = pd.read_hdf(
                         os.path.join(
-                            parent_path, #SA:521
+                            parent_path,  #SA
                             [
                                 p
-                                for p in os.listdir(parent_path) #SA:521
-                                if len(p)>10
+                                for p in os.listdir(parent_path)  #SA
+                                if len(p) > 10
                                     if p[7:9] == month_map[m]
                             ][0],
                             "Substation_" + dso_num,
@@ -1978,40 +2946,36 @@ def calculate_tariff_prices(
                         mode="r",
                     )
                 else:
-                    parent_path = os.path.dirname(case_path) #SA:521
-                    bl_demand_df[s] = pd.concat(
-                        [
-                            bl_demand_df[s],
-                            pd.read_hdf(
-                                os.path.join(
-                                    base_case_path,
-                                    [
-                                        p
-                                        for p in os.listdir(parent_path) #SA:521
-                                        if len(p) > 10
-                                            if p[7:9] == month_map[m]
-                                    ][0],
-                                    "Substation_" + dso_num,
-                                    "Substation_"
-                                    + dso_num
-                                    + "_baseline_demand_by_meter.h5",
-                                ),
-                                key="demand",
-                                mode="r",
-                            ),
-                        ]
+                    #SA
+                    new_bl = pd.read_hdf(
+                        os.path.join(
+                            base_case_path,
+                            [
+                                p
+                                for p in os.listdir(parent_path)  #SA
+                                if len(p) > 10
+                                    if p[7:9] == month_map[m]
+                            ][0],
+                            "Substation_" + dso_num,
+                            fname,
+                        ),
+                        key="demand",
+                        mode="r",
                     )
+                    new_bl = new_bl * float(bl_demand_df_multiplier)
+                    bl_demand_df[s] = pd.concat([bl_demand_df[s], new_bl])
+
                     demand_df[s] = pd.concat(
                         [
                             demand_df[s],
                             pd.read_hdf(
                                 os.path.join(
-                                    parent_path, #SA:521
+                                    parent_path,  #SA
                                     [
                                         p
-                                        for p in os.listdir(parent_path) #SA:521
+                                        for p in os.listdir(parent_path)  #SA
                                         if len(p) > 10
-                                            if p[7:9] == month_map[m]
+                                        if p[7:9] == month_map[m]
                                     ][0],
                                     "Substation_" + dso_num,
                                     "Substation_" + dso_num + "_demand_by_meter.h5",
@@ -2024,6 +2988,11 @@ def calculate_tariff_prices(
 
             # For each customer calculate the necessary rate components for the metered consumers
             for each in metadata["billingmeters"]:
+                #SA: fixed charge is now based on tariff class START
+                tariff_class = metadata["billingmeters"][each]["tariff_class"]
+                fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+                #SA: fixed charge is now based on tariff class END
+
                 if metadata["billingmeters"][each]["tariff_class"] in [
                     "residential",
                     "commercial",
@@ -2092,7 +3061,7 @@ def calculate_tariff_prices(
                     # residential and commercial consumer during each season
                     rev_net_deviation_charge_sub_rc[s] += sum(
                         (da_lmp_stats.loc[str(t), "da_lmp" + dso_num] +
-                         da_lmp_stats.loc[str(t), " Adder"])
+                         da_lmp_stats.loc[str(t), " Adder"] + trans_volumetric_rate_for_sub) #SA
                         * (demand_df[s].loc[t, each] - bl_demand_df[s].loc[t, each])
                         for t in demand_df[s].index
                     )
@@ -2178,7 +3147,7 @@ def calculate_tariff_prices(
                     # industrial consumer during each season
                     rev_net_deviation_charge_sub_i[s] += sum(
                         (da_lmp_stats.loc[str(t), "da_lmp" + dso_num] +
-                         da_lmp_stats.loc[str(t), " Adder"])
+                         da_lmp_stats.loc[str(t), " Adder"] + trans_volumetric_rate_for_sub) #SA
                         * (demand_df[s].loc[t, each] - bl_demand_df[s].loc[t, each])
                         for t in demand_df[s].index
                     )
@@ -2212,7 +3181,12 @@ def calculate_tariff_prices(
                 * len(seasons_dict[s])
                 * indust_df.loc[0, "Bus" + dso_num]
             )
-            rev_fixed_charge_sub_i[s] = fixed_charge * len(seasons_dict) * num_ind_cust
+
+            #SA:  fixed charge is now based on tariff class START
+            industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+            rev_fixed_charge_sub_i[s] = industrial_fixed_charge * len(seasons_dict[s]) * num_ind_cust
+            #SA: fixed charge is now based on tariff class END
+
             total_tier_credit_sub_i[s] = sum(
                 calculate_tier_credit(
                     dso_num,
@@ -2263,6 +3237,10 @@ def calculate_tariff_prices(
         # Iterate through each consumer to allocate costs according to the tariff under 
         # which they take service
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
             # Calculate the necessary rate components for residential and commercial 
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -2275,7 +3253,7 @@ def calculate_tariff_prices(
                         # subscription consumers during each season
                         rev_net_deviation_charge_sub[s] += sum(
                             (da_lmp_stats.loc[str(t), "da_lmp" + dso_num] +
-                             da_lmp_stats.loc[str(t), " Adder"])
+                             da_lmp_stats.loc[str(t), " Adder"] + trans_volumetric_rate_for_sub) #SA
                             * (demand_df[s].loc[t, each] - bl_demand_df[s].loc[t, each])
                             for t in demand_df[s].index
                         )
@@ -2403,7 +3381,12 @@ def calculate_tariff_prices(
         rev_demand_charge_flat_i = tariff["DSO_" + dso_num]["industrial"][
             "demand_charge"
         ] * sum(energy_sum_df.loc[("industrial", "demand_quantity"), m] for m in months)
-        rev_fixed_charge_flat_i = fixed_charge * len(months) * num_ind_cust
+
+        #SA: fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_flat_i = industrial_fixed_charge * len(months) * num_ind_cust
+        #SA: fixed charge is now based on tariff class END
+
         total_tier_credit_flat_i = sum(
             calculate_tier_credit(
                 dso_num,
@@ -2439,6 +3422,242 @@ def calculate_tariff_prices(
             - total_tier_credit_flat_i
         ) / (sf * total_consumption_flat_rc + total_consumption_flat_i)
 
+        #SA: START---- Save the subscription rate design for later use by the option design
+        design = {
+            "dso_num": str(dso_num),
+            "created": str(datetime.datetime.now()),
+            "mult_case": mult_case,
+            "bl_demand_df_multiplier": float(bl_demand_df_multiplier),
+            "price_units": "$/kWh",
+            "seasons": {s: list(seasons_dict[s]) for s in seasons_dict},
+            "flat_rate": float(prices["flat_rate"]),
+            "trans_volumetric_rate_for_sub": float(trans_volumetric_rate_for_sub),
+            "subscription_rate": {
+                s: float(prices["subscription_rate_" + s]) for s in seasons_dict
+            },
+            "dso_expenses": {s: float(dso_expenses[s]) for s in seasons_dict},
+            "market_price": {},
+        }
+
+        for s in seasons_dict:
+            time_keys = [str(t) for t in demand_df[s].index]
+            design["market_price"][s] = {
+                "time": time_keys,
+                "da_lmp": da_lmp_stats.loc[time_keys, "da_lmp" + dso_num].tolist(),
+                "adder": da_lmp_stats.loc[time_keys, " Adder"].tolist(),
+                "market_price": (
+                        da_lmp_stats.loc[time_keys, "da_lmp" + dso_num].to_numpy(float)
+                        + da_lmp_stats.loc[time_keys, " Adder"].to_numpy(float)
+                        + float(trans_volumetric_rate_for_sub)
+                ).tolist(),
+            }
+
+        design_path = os.path.join(
+            case_path, "DSO_" + dso_num + "_subscription_rate_design.json"
+        )
+        with open(design_path, "w") as fp:
+            json.dump(design, fp, indent=2)
+        print("Subscription rate design saved to:\n" + design_path)
+
+        # Plot the hourly price components saved in the rate design
+        plot_rows = []
+        for s in seasons_dict:
+            plot_rows.append(pd.DataFrame({
+                "time": pd.to_datetime(design["market_price"][s]["time"]),
+                "season": s,
+                "lmp": design["market_price"][s]["da_lmp"],
+                "adder": design["market_price"][s]["adder"],
+                "market_price": design["market_price"][s]["market_price"],
+                "transactive_rate": float(trans_volumetric_rate_for_sub),
+                "subscription_price": float(prices["subscription_rate_" + s]),
+                "flat_rate": float(prices["flat_rate"]),
+            }))
+        price_df = (
+            pd.concat(plot_rows, ignore_index=True)
+            .sort_values("time")
+            .reset_index(drop=True)
+        )
+
+        price_df.to_csv(
+            os.path.join(case_path,
+                         "DSO_" + dso_num + "_subscription_price_components.csv"),
+            index=False,
+        )
+
+        # Larger, more readable fonts
+        plt.rcParams.update({
+            "font.size": 15,
+            "axes.titlesize": 18,
+            "axes.labelsize": 16,
+            "xtick.labelsize": 14,
+            "ytick.labelsize": 14,
+            "legend.fontsize": 14,
+        })
+
+        fig, ax = plt.subplots(figsize=(16, 8))
+
+        ax.plot(price_df["time"], price_df["market_price"],
+                linewidth=0.9, color="tab:blue", label="Market price")
+        ax.plot(price_df["time"], price_df["lmp"],
+                linewidth=0.7, color="tab:gray", alpha=0.85, label="DA LMP")
+        ax.plot(price_df["time"], price_df["adder"],
+                linewidth=0.9, color="tab:purple", label="Adder")
+        ax.plot(price_df["time"], price_df["transactive_rate"],
+                linewidth=2.0, color="tab:green", linestyle=":",
+                label="Transactive volumetric rate")
+        ax.plot(price_df["time"], price_df["subscription_price"],
+                linewidth=2.5, color="red", drawstyle="steps-post",
+                label="Subscription price (seasonal)")
+
+        # Crop the y-axis to the bulk of the data so rare spikes do not
+        # compress everything else. The true peak is annotated below.
+        series = ["market_price", "lmp", "adder",
+                  "transactive_rate", "subscription_price"]
+        y_hi = float(np.nanpercentile(
+            price_df[series].to_numpy(dtype=float), 99.9))
+        y_lo = float(np.nanmin(price_df[series].to_numpy(dtype=float)))
+        pad = 0.08 * (y_hi - y_lo)
+        ax.set_ylim(min(0.0, y_lo - pad), y_hi + pad)
+
+        true_max = float(price_df[series].to_numpy(dtype=float).max())
+        if true_max > y_hi:
+            n_clipped = int(
+                (price_df[series].to_numpy(dtype=float) > y_hi).sum())
+            ax.text(
+                0.99, 0.97,
+                f"y-axis cropped at ${y_hi:.3f}/kWh\n"
+                f"true peak ${true_max:.3f}/kWh  ({n_clipped} points above)",
+                transform=ax.transAxes, ha="right", va="top", fontsize=13,
+                bbox=dict(boxstyle="round,pad=0.4", facecolor="lightyellow",
+                          edgecolor="gray", alpha=0.9),
+            )
+
+        ax.set_xlabel("Time")
+        ax.set_ylabel("Price ($/kWh)")
+        ax.set_title(
+            f"DSO {dso_num}: hourly price components\n"
+            "market = DA LMP + adder + transactive volumetric rate"
+        )
+        ax.grid(alpha=0.3)
+        ax.legend(ncol=2, loc="upper left", framealpha=0.9)
+
+        fig.tight_layout()
+        plot_path = os.path.join(
+            case_path, "DSO_" + dso_num + "_subscription_price_components.png"
+        )
+        fig.savefig(plot_path, dpi=300, bbox_inches="tight")
+        plt.close(fig)
+        print("Price component plot saved to:\n" + plot_path)
+    #SA: END---- Save the subscription rate design for later use by the option design
+
+    #SA: options design START
+    elif rate_scenario == "options":
+        # Reads the subscription rate design written by the subscription run.
+        # Contains no subscription closed-form math. Demand profiles are
+        # loaded independently. The Subscription folder is READ-ONLY here.
+        sub_case_path = case_path.replace("Options", "Subscription")
+        design_file = os.path.join(
+            sub_case_path, "DSO_" + dso_num + "_subscription_rate_design.json"
+        )
+        if not os.path.isfile(design_file):
+            case_label = os.path.basename(case_path.rstrip("\\/"))
+            raise FileNotFoundError(
+                "Subscription rate design not found for case: " + case_label
+                + "\n  Expected folder: " + sub_case_path
+                + "\n  Expected file:   DSO_" + dso_num
+                + "_subscription_rate_design.json"
+                + "\n  Folder exists:   " + str(os.path.isdir(sub_case_path))
+                + "\nRun the subscription case for '" + case_label
+                + "' first (same mult_case, bl_mult, and fixed_charge_factor)."
+            )
+        with open(design_file, "r") as fp:
+            design = json.load(fp)
+        print("Option design reading subscription rates from:\n" + design_file)
+
+        # Guard against pairing a strike with a different baseline variant
+        if design.get("mult_case") != mult_case:
+            raise ValueError(
+                f"mult_case mismatch: the subscription design was built with "
+                f"'{design.get('mult_case')}' but this options run uses "
+                f"'{mult_case}'. The strike and the option volume must come "
+                "from the same baseline variant.")
+        if abs(float(design.get("bl_demand_df_multiplier", 1.0))
+               - float(bl_demand_df_multiplier)) > 1e-12:
+            raise ValueError(
+                f"bl_mult mismatch: the design has "
+                f"{design.get('bl_demand_df_multiplier')} but this run uses "
+                f"{bl_demand_df_multiplier}.")
+
+        # All option design outputs are written to the Options case folder
+        out_path = case_path
+        print("Option design outputs will be written to:\n" + out_path)
+
+        # Pull everything needed from the artifact
+        seasons_dict = {s: list(design["seasons"][s]) for s in design["seasons"]}
+        prices["flat_rate"] = float(design["flat_rate"])
+        trans_volumetric_rate_for_sub = float(design["trans_volumetric_rate_for_sub"])
+        dso_expenses = {s: float(design["dso_expenses"][s]) for s in seasons_dict}
+        for s in seasons_dict:
+            prices["subscription_rate_" + s] = float(design["subscription_rate"][s])
+
+        # Load the hourly per-meter demand and baseline demand independently
+        demand_df, bl_demand_df = load_seasonal_demand_profiles(
+            case_path,
+            base_case_path,
+            dso_num,
+            seasons_dict,
+            mult_case=mult_case,
+            bl_demand_df_multiplier=bl_demand_df_multiplier,
+        )
+
+        # Align the saved market price to this run's demand index
+        market_price = {}
+        for s in seasons_dict:
+            lookup = dict(
+                zip(
+                    design["market_price"][s]["time"],
+                    design["market_price"][s]["market_price"],
+                )
+            )
+            keys = [str(t) for t in demand_df[s].index]
+            missing = [k for k in keys if k not in lookup]
+            if missing:
+                raise KeyError(
+                    "Saved market price is missing "
+                    + str(len(missing))
+                    + " timestamps for season "
+                    + s
+                    + " (first: "
+                    + missing[0]
+                    + "). The subscription and options runs may cover "
+                    "different months."
+                )
+            market_price[s] = np.array([lookup[k] for k in keys], dtype=float)
+
+        # SA: options -- ladder and billing choice come from the module-level
+        # OPTION_* constants defined above design_option_tariff_from_design.
+        option_design_df, option_prices, option_trajectory_df = (
+            design_option_tariff_from_design(
+                out_path,
+                dso_num,
+                metadata,
+                design,
+                market_price,
+                demand_df,
+                bl_demand_df,
+                seasons_dict,
+                sf,
+                scan_multipliers=None,
+                step=OPTION_MULTIPLIER_STEP,
+                max_multiplier=OPTION_MULTIPLIER_MAX,
+                headroom=OPTION_PRICE_HEADROOM,
+                billed_multiplier=OPTION_BILLED_MULTIPLIER,
+            )
+        )
+        for s in seasons_dict:
+            prices["option_rate_" + s] = option_prices[s]
+    #SA: options design END
+
     elif rate_scenario == "transactive":
         # Load in necessary data for the transactive rate
         if trans_cost_balance_method in [None, "volumetric"]:
@@ -2465,6 +3684,10 @@ def calculate_tariff_prices(
 
         # Iterate through each consumer to find certain components
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
             # Calculate the necessary rate components for residential and commercial 
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in ["residential", "commercial"]:
@@ -2574,6 +3797,11 @@ def calculate_tariff_prices(
         # Iterate through each consumer to allocate costs according to the tariff under 
         # which they take service
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
+
             # Calculate the necessary rate components for residential and commercial
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -2647,7 +3875,12 @@ def calculate_tariff_prices(
         rev_demand_charge_flat_i = tariff["DSO_" + dso_num]["industrial"][
             "demand_charge"
         ] * sum(energy_sum_df.loc[("industrial", "demand_quantity"), m] for m in months)
-        rev_fixed_charge_flat_i = fixed_charge * len(months) * num_ind_cust
+
+        #SA: fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_flat_i = industrial_fixed_charge * len(months) * num_ind_cust
+        #SA: fixed charge is now based on tariff class END
+
         total_tier_credit_flat_i = sum(
             calculate_tier_credit(
                 dso_num,
@@ -2698,6 +3931,10 @@ def calculate_tariff_prices(
 
         # Iterate through each consumer to find certain components
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
             # Calculate the necessary rate components for residential and commercial 
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -2778,6 +4015,11 @@ def calculate_tariff_prices(
         # Iterate through each consumer to allocate costs according to the tariff under 
         # which they take service
         for each in metadata["billingmeters"]:
+            #SA: fixed charge is now based on tariff class START
+            tariff_class = metadata["billingmeters"][each]["tariff_class"]
+            fixed_charge = get_base_connection_charge(tariff, dso_num, tariff_class)
+            #SA: fixed charge is now based on tariff class END
+
             # Calculate the necessary rate components for residential and commercial
             # consumers
             if metadata["billingmeters"][each]["tariff_class"] in [
@@ -2843,7 +4085,12 @@ def calculate_tariff_prices(
         rev_demand_charge_flat_i = tariff["DSO_" + dso_num]["industrial"][
             "demand_charge"
         ] * sum(energy_sum_df.loc[("industrial", "demand_quantity"), m] for m in months)
-        rev_fixed_charge_flat_i = fixed_charge * len(months) * num_ind_cust
+
+        #SA: fixed charge is now based on tariff class START
+        industrial_fixed_charge = get_base_connection_charge(tariff, dso_num, "industrial")
+        rev_fixed_charge_flat_i = industrial_fixed_charge * len(months) * num_ind_cust
+        #SA: fixed charge is now based on tariff class END
+
         total_tier_credit_flat_i = sum(
             calculate_tier_credit(
                 dso_num,
@@ -2879,8 +4126,7 @@ def calculate_tariff_prices(
         ) / (sf * total_consumption_flat_rc + total_consumption_flat_i)
     
     # Return the prices dictionary
-    return prices, dso_expenses
-
+    return prices, dso_expenses, trans_volumetric_rate_for_sub
 
 def get_total_dso_costs(case_path, dso_num, rate_scenario, seasons_dict=None):
     """Sets the DSO's expenses according to the rate scenario being considered. Uses an
@@ -2932,7 +4178,7 @@ def get_total_dso_costs(case_path, dso_num, rate_scenario, seasons_dict=None):
                     + float(dso_df.loc["OperatingExpenses_" + m, "DSO_" + dso_num])
                     for m in seasons_dict[s]
                 )
-    elif rate_scenario == "subscription":
+    elif rate_scenario in ["subscription", "options"]:  #SA: options
         # Note that this assumes the subscription price is based on a time-of-use rate
         dso_expenses = {}
         num_seasons = len(seasons_dict)
@@ -3046,8 +4292,10 @@ def DSO_rate_making(
         case_name="",
         rate_scenario=None,
         trans_cost_balance_method=None,
-        include_RT = True,
-        bl_demand_df_multiplier=1.0, #SA
+        include_RT=True,
+        bl_demand_df_multiplier=1.0,  #SA
+        mult_case="time_varying",  #SA
+        fixed_charge_factor=0,  #SA
 ):
     """ Main function to call for calculating the customer energy consumption, monthly bills, and tariff adjustments to
     ensure revenue matches expenses.  Saves meter and bill dataframes to a hdf5 file.
@@ -3084,10 +4332,38 @@ def DSO_rate_making(
     # Load Tariff structure
     tariff = load_json(tariff_path, file_name, False)
 
+    # ============ SA: Pick fixed charges based on factor ============
+    print(f"\n{'=' * 60}")
+    print(f"Fixed Charge Factor: {fixed_charge_factor}")
+    print(f"{'=' * 60}")
+
+    factor_key = str(fixed_charge_factor)
+    _bcc_original = {}  # keep the factor-keyed dicts for later restore
+    for cust_class in ["residential", "commercial", "industrial"]:
+        bcc = tariff["DSO_" + str(dso_num)][cust_class]["base_connection_charge"]
+        _bcc_original[cust_class] = bcc
+        if isinstance(bcc, dict):
+            if factor_key not in bcc:
+                raise KeyError(
+                    f"fixed_charge_factor {fixed_charge_factor} (key "
+                    f"'{factor_key}') is not present in "
+                    f"base_connection_charge for {cust_class} in "
+                    f"{file_name}. Available keys: {sorted(bcc)}")
+            charge = float(bcc[factor_key])
+        else:
+            # Already a scalar, so the factor cannot be honored. Warn rather
+            # than silently reusing a value from a previous run.
+            charge = float(bcc)
+            print(f"  WARNING: base_connection_charge for {cust_class} is a "
+                  f"scalar; fixed_charge_factor {fixed_charge_factor} is "
+                  "being IGNORED.")
+        tariff["DSO_" + str(dso_num)][cust_class]["base_connection_charge"] = charge
+        print(f"  {cust_class}: ${charge:.2f}/month")
+    # ============ SA: END Pick fixed charges based on factor ============
+
     # Load in transactive A values from simulation settings to ensure consistency
     default_config = load_json(tariff_path, 'default_case_config.json')
     tariff['DSO_'+ str(dso_num)]['transactive_LMP_multiplier'] = default_config['MarketPrep']['DSO']['dso_retail_scaling']
-
 
     energy_file = case + '/energy_dso_' + str(dso_num) + '_data.h5'
     trans_file = case + '/transactive_dso_' + str(dso_num) + '_data.h5'
@@ -3108,7 +4384,7 @@ def DSO_rate_making(
 
     # Calculate the prices the ensure enough revenue is collected to recover the
     # DSO's expenses in the Rate Scenario analysis
-    prices, dso_expenses = calculate_tariff_prices(
+    prices, dso_expenses, trans_volumetric_rate_for_sub = calculate_tariff_prices(
         case,
         base_case,
         metadata,
@@ -3123,7 +4399,8 @@ def DSO_rate_making(
         rate_scenario,
         trans_cost_balance_method,
         include_RT,
-        bl_demand_df_multiplier = bl_demand_df_multiplier, #SA
+        bl_demand_df_multiplier=bl_demand_df_multiplier,  #SA
+        mult_case=mult_case  # SA
     )
 
     # Update the price datasets accordingly
@@ -3146,16 +4423,30 @@ def DSO_rate_making(
     elif rate_scenario == "subscription":
         # Update the variables
         tariff["DSO_" + str(dso_num)]["flat_rate"] = prices["flat_rate"]
-        parent_path = parent_path = os.path.dirname(case) #SA:521
-        tou_params = load_json(parent_path, "time_of_use_parameters.json", False) #SA:521
+        parent_path = os.path.dirname(case)  #SA
+        
+        tou_params = load_json(parent_path, "time_of_use_parameters.json", False)  #SA
         for m in tou_params["DSO_" + str(dso_num)].keys():
             tou_params["DSO_" + str(dso_num)][m]["price"] = prices[
                 "subscription_rate_" + tou_params["DSO_" + str(dso_num)][m]["season"]
             ]
-
         # Store the variables in the appropriate files, if not done later
         with open(os.path.join(case, "time_of_use_parameters.json"), "w") as fp:
             json.dump(tou_params, fp)
+    # SA: options START -- option rates written to the Options case folder only
+    elif rate_scenario == "options":
+        tariff["DSO_" + str(dso_num)]["flat_rate"] = prices["flat_rate"]
+        parent_path = os.path.dirname(case)
+        tou_params = load_json(parent_path, "time_of_use_parameters.json", False)
+        option_rates = {}
+        for m in tou_params["DSO_" + str(dso_num)].keys():
+            s = tou_params["DSO_" + str(dso_num)][m]["season"]
+            tou_params["DSO_" + str(dso_num)][m]["price"] = prices["option_rate_" + s]
+            option_rates[s] = prices["option_rate_" + s]
+        tariff["DSO_" + str(dso_num)]["option_rate"] = option_rates
+        with open(os.path.join(case, "time_of_use_parameters.json"), "w") as fp:
+            json.dump(tou_params, fp)
+    # SA: options END
     elif rate_scenario == "transactive":
         # Update the variables
         tariff["DSO_" + str(dso_num)]["flat_rate"] = prices["flat_rate"]
@@ -3189,9 +4480,13 @@ def DSO_rate_making(
         str(dso_num),
         dso_scaling_factor,
         num_indust_cust,
-        rate_scenario,
+        rate_scenario,  # SA: options -- options now bills under its own tariff
         include_RT,
-        bl_demand_df_multiplier, #SA
+        bl_demand_df_multiplier,  #SA
+        mult_case=mult_case,  #SA
+        trans_volumetric_rate_for_sub=trans_volumetric_rate_for_sub,  #SA
+        option_rates=(tariff["DSO_" + str(dso_num)].get("option_rate")
+                      if rate_scenario == "options" else None),  #SA: options
     )
 
     # Need to save files to hdf5 format.
@@ -3201,8 +4496,16 @@ def DSO_rate_making(
     cust_bill_df.to_csv(path_or_buf=case + '/cust_bill_dso_' + str(dso_num) + '_data.csv')
     billsum_df.to_csv(path_or_buf=case + '/billsum_dso_' + str(dso_num) + '_data.csv')
 
+    # SA: FIXED CHARGE WRITE BACK START
+    # Restore the factor-keyed base_connection_charge dicts before persisting,
+    # so the tariff file stays usable for other fixed_charge_factor values.
+    # Bills are already computed at this point, so this does not affect results.
+    for _c, _v in _bcc_original.items():
+        tariff["DSO_" + str(dso_num)][_c]["base_connection_charge"] = _v
+
     with open(os.path.join(tariff_path, file_name), "w") as out_file:
         json.dump(tariff, out_file, indent=2)
+    # SA: FIXED CHARGE WRITE BACK END
 
     # Initialize the DSO_Revenues_and_Energy_Sales and DSO_Cash_Flows dicts
     DSO_Revenues_and_Energy_Sales = {
@@ -3266,6 +4569,13 @@ def DSO_rate_making(
                     "SubscriptionFixedCharges": 0,
                     "SubscriptionNetDeviationCharges": 0
                 },
+                # SA: options START
+                "OptionSales": {
+                    "OptionMarketCharges": 0,
+                    "OptionPayoffCredits": 0,
+                    "OptionFixedCharges": 0
+                },
+                # SA: options END
                 "TransactiveSales": {
                     "TransactiveDAEnergyCharges": 0,  # $k
                     "TransactiveRTEnergyCharges": 0,  # $k
@@ -3369,6 +4679,46 @@ def DSO_rate_making(
             "SubscriptionFixedCharges": billsum_df.loc[("total", "subscription_fixed_charge"), "sum"] / 1000, # $k
             "SubscriptionNetDeviationCharges": billsum_df.loc[("total", "subscription_net_deviation_charge"), "sum"] / 1000, # $k
         }
+
+    # SA: options START
+    elif rate_scenario == "options":
+        DSO_Revenues_and_Energy_Sales["RetailSales"]["OptionSales"] = {
+            "OptionSales" + c: {
+                "OptionEnergySales" + c: billsum_df.loc[(k, "option_energy_purchased"), "sum"] / 1000,
+                "OptionMarketCharges" + c: billsum_df.loc[(k, "option_market_charge"), "sum"] / 1000,
+                "OptionPayoffCredits" + c: billsum_df.loc[(k, "option_payoff_credit"), "sum"] / 1000,
+                "OptionFixedCharges" + c: billsum_df.loc[(k, "option_fixed_charge"), "sum"] / 1000,
+                "OptionAveragePrice" + c: billsum_df.loc[(k, "option_average_price"), "sum"],
+            }
+            for c, k in [("Res", "residential"), ("Comm", "commercial"),
+                         ("Ind", "industrial")]
+        }
+        DSO_Revenues_and_Energy_Sales["EnergySold"] += \
+            billsum_df.loc[("total", "option_energy_purchased"), "sum"] / 1000
+        for m in billsum_df:
+            if m != "sum":
+                DSO_Revenues_and_Energy_Sales["EnergySoldMonthly"][m] += \
+                    billsum_df.loc[("total", "option_energy_purchased"), m] / 1000
+        DSO_Revenues_and_Energy_Sales["RequiredRevenue"] += \
+            billsum_df.loc[("total", "option_total_charge"), "sum"] / 1000
+        DSO_Revenues_and_Energy_Sales["EffectiveCostRetailEnergy"] = (
+                                                                             billsum_df.loc[
+                                                                                 ("total", "flat_total_charge"), "sum"]
+                                                                             + billsum_df.loc[
+                                                                                 ("total",
+                                                                                  "option_total_charge"), "sum"]
+                                                                     ) / (
+                                                                             billsum_df.loc[("total",
+                                                                                             "flat_energy_purchased"), "sum"]
+                                                                             + billsum_df.loc[("total",
+                                                                                               "option_energy_purchased"), "sum"]
+                                                                     )
+        DSO_Cash_Flows["Revenues"]["RetailSales"]["OptionSales"] = {
+            "OptionMarketCharges": billsum_df.loc[("total", "option_market_charge"), "sum"] / 1000,
+            "OptionPayoffCredits": billsum_df.loc[("total", "option_payoff_credit"), "sum"] / 1000,
+            "OptionFixedCharges": billsum_df.loc[("total", "option_fixed_charge"), "sum"] / 1000,
+        }
+    # SA: options END
     elif rate_scenario == "transactive":
         DSO_Revenues_and_Energy_Sales["RetailSales"]["TransactiveSales"] = {
             "TransactiveSalesRes": {
@@ -3461,7 +4811,7 @@ def DSO_rate_making(
         }
 
     # Calculate any mismatch in revenue versus expenses
-    if rate_scenario in ["time-of-use", "subscription"]:
+    if rate_scenario in ["time-of-use", "subscription", "options"]:  # SA: options
         dso_expenses = sum(dso_expenses.values())
 
     surplus = (DSO_Revenues_and_Energy_Sales["RequiredRevenue"]*1000 - dso_expenses) / dso_expenses * 100
@@ -3552,7 +4902,31 @@ def get_cust_bill(cust, bill_df, bill_metadata, energy_df, rate_scenario):
             'Volatility': bill_df.loc[(cust, 'subscription_total_charge'), 'volatility']
                           + bill_df.loc[(cust, 'flat_total_charge'), 'volatility']
         })
-
+    # SA: options START
+    elif rate_scenario == "options":
+        customer_annual_bill.update({
+            'BillsOption': {
+                'PurchasesOpt': {
+                    'EnergyMarketOpt': bill_df.loc[(cust, 'option_market_charge'), 'sum'],
+                    'PayoffCreditOpt': bill_df.loc[(cust, 'option_payoff_credit'), 'sum']
+                },
+                'ConnChargesOpt': bill_df.loc[(cust, 'option_fixed_charge'), 'sum'],
+                'TotalOpt': bill_df.loc[(cust, 'option_total_charge'), 'sum'],
+            },
+            'BlendedRate': (bill_df.loc[(cust, 'flat_average_price'), 'sum'] *
+                            bill_df.loc[(cust, 'flat_energy_purchased'), 'sum'] +
+                            bill_df.loc[(cust, 'option_average_price'), 'sum'] *
+                            bill_df.loc[(cust, 'option_energy_purchased'), 'sum'])
+                           / (bill_df.loc[(cust, 'flat_energy_purchased'), 'sum'] +
+                              bill_df.loc[(cust, 'option_energy_purchased'), 'sum'])
+            if (bill_df.loc[(cust, 'flat_energy_purchased'), 'sum'] +
+                bill_df.loc[(cust, 'option_energy_purchased'), 'sum']) else 0.0,
+            'EnergyQuantity': bill_df.loc[(cust, 'flat_energy_purchased'), 'sum']
+                              + bill_df.loc[(cust, 'option_energy_purchased'), 'sum'],
+            'Volatility': bill_df.loc[(cust, 'option_total_charge'), 'volatility']
+                          + bill_df.loc[(cust, 'flat_total_charge'), 'volatility']
+        })
+    # SA: options END
     elif rate_scenario == "transactive":
         customer_annual_bill.update({
             'BillsTransactive': {

@@ -6,7 +6,7 @@ import shutil
 import numpy as np
 
 import pandas as pd
-
+import matplotlib.pyplot as plt #SA
 import tesp_support.dsot.Wh_Energy_Purchases as ep
 import tesp_support.dsot.plots as pt
 import tesp_support.dsot.dso_quadratic_curves as qc
@@ -39,9 +39,10 @@ if hayden:
     flat_path = 'C:/Users/reev057/DSOT-DATA/Rates/Flat'
     DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT'
     TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU'
-    transactive_path = 'C:/Users/reev057/DSOT-DATA/Rates/Transactive'
+    transactive_path = 'C:/Users/reev057/DSOT-DATA/Rates/Transactive' # DE+C case: comapre it with mult 0 subscription case (both code formulation and tariff Paramaters, results, in function "calculate_tariff_prices")
     subscription_path = 'C:/Users/reev057/DSOT-DATA/Rates/Subscription'
     metadata_path = 'C:/Users/reev057/PycharmProjects/TESP_Public/examples/analysis/dsot/data'
+    
 else:
     # datapath = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data/post_processing')
     # flat_path = os.path.join(datapath, 'Flat')
@@ -51,13 +52,13 @@ else:
     # subscription_path = os.path.join(datapath, 'sub') # duplicate the 'rob-don' folder and rename to 'sub'
     # metadata_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data')
 
-    flat_path = 'C:/Rate Ananlysis Work/Rates_Scenario/flat-rate/post' #SA: flat
+    flat_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/flat-rate/post' #SA: flat
     DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT' #SA: Dynamic DE
     TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU' #SA: TOU
-    transactive_path = 'C:/Users/reev057/DSOT-DATA/Rates/Transactive' # Dynamic DE+C
-    subscription_path = 'C:/Rate Ananlysis Work/Rates_Scenario/Subscription/post' # block and swing
-    metadata_path = 'C:/Rate Ananlysis Work/tesp/examples/analysis/dsot/data8/data' #SA: system config, rate designs, etc.
-
+    transactive_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Transactive/post' # Dynamic DE+C
+    subscription_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Subscription/post' # block and swing
+    metadata_path = 'C:/Rate Ananlysis Work/Sub/tesp/examples/analysis/dsot/data8/data' #SA: system config, rate designs, etc.
+    options_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Options/post' #SA1002: options
 
 # ------------------- Select case_path to post process ------------------------
 system_case = "8_hi_system_case_config.json"
@@ -70,7 +71,7 @@ case_list.append(TOU_path)
 case_list.append(transactive_path)
 case_list.append(subscription_path)
 
-def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_path : str, run_base: bool, bl_mult: float, input_case_path: str, output_case_path: str): #SA-521
+def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_path : str, run_base: bool, bl_mult: float, input_case_path: str, output_case_path: str, mult_case: str, fixed_charge_factor: float =0): #SA
     """This function loops through the run_annual_postprocessing script to 
     generate the required metrics files for each case being studied, then 
     square up any revenues and expenses and generates final cash flow statements.
@@ -97,69 +98,64 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
     # case_list = np.repeat(case_list, 2)
     
     for case_path in case_list:
-        # #SA-521 START
-        # input_case_path = input_case_path
-        # case_path = input_case_path   # ONLY for writing outputs
-
-        write_case_path = output_case_path
-        # #SA-521 END
+        write_case_path = output_case_path #SA
 
         #  STEP 0 -- Determine which metrics to post-process
 
-        if not os.path.isfile(os.path.join(output_case_path, 'energy_dso_1_data.h5')):
+        if not os.path.isfile(os.path.join(output_case_path, 'energy_dso_1_data.h5')): #SA
             print('No annual energy files found, running annual_energy...')
             annual_energy = True
         else: 
             annual_energy = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'amenity_dso_1_data.h5')):
+        if not os.path.isfile(os.path.join(output_case_path, 'amenity_dso_1_data.h5')): #SA
             print('No amenity data found, running annual_amenity...')
             annual_amenity = True
         else:
             annual_amenity = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'DSO_load_stats.csv')):
+        if not os.path.isfile(os.path.join(output_case_path, 'DSO_load_stats.csv')): #SA
             print('No load stats found, running load_stats...')
             load_stats = True
         else:
             load_stats = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'Annual_DA_LMP_stats.csv')):
+        if not os.path.isfile(os.path.join(output_case_path, 'Annual_DA_LMP_stats.csv')): #SA
             print("No annual LMP stats found, running annual_lmps")
             annual_lmps = True
         else:
             annual_lmps = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'generator_statistics_AMES.csv')):
+        if not os.path.isfile(os.path.join(output_case_path, 'generator_statistics_AMES.csv')): #SA
             print('No AMES generator stats found, running gen_stats')
             gen_stats = True
         else:
             gen_stats = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'DSO_quadratic_curves.json')):
+        if not os.path.isfile(os.path.join(output_case_path, 'DSO_quadratic_curves.json')): #SA
             print('No Quadratic Curves found, running train_lmps')
             train_lmps = True
         else:
             train_lmps = True
 
-        if not os.path.isfile(os.path.join(output_case_path, 'DSO1_Market_Purchases.json')):
+        if not os.path.isfile(os.path.join(output_case_path, 'DSO1_Market_Purchases.json')): #SA
             print('No Market Purchases found, running wholesale')
             wholesale = True
         else:
             wholesale = False
 
-        if not os.path.isfile(os.path.join(output_case_path, 'DSO1_Cash_Flows.json')):
+        if not os.path.isfile(os.path.join(output_case_path, 'DSO1_Cash_Flows.json')): #SA
             retail = True
         else:
             # Keep retail turned on for now to square up revenue with re-run
             retail = True
 
-        if not os.path.isfile(os.path.join(output_case_path, 'Customer_CSF_Summary.csv')):
+        if not os.path.isfile(os.path.join(output_case_path, 'Customer_CSF_Summary.csv')): #SA
             customer_cfs = True
         else:
             customer_cfs = True
 
-        if not os.path.isfile(os.path.join(output_case_path, 'DSO_CSF_Summary.csv')):
+        if not os.path.isfile(os.path.join(output_case_path, 'DSO_CSF_Summary.csv')): #SA
             dso_cfs = True
         else:
             dso_cfs = True
@@ -183,11 +179,11 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
 
         # DSO range for 8 node case.  (for 200 node case we will need to 
         # determine active DSOs from metadata file).
-        dso_range = [1] #[]
-        # for DSO in DSOmetadata.keys():
-        #     if 'DSO' in DSO:
-        #         if DSOmetadata[DSO]['used']:
-        #             dso_range.append(int(DSO.split('_')[-1]))
+        dso_range = []
+        for DSO in DSOmetadata.keys():
+            if 'DSO' in DSO:
+                if DSOmetadata[DSO]['used']:
+                    dso_range.append(int(DSO.split('_')[-1]))
 
         case_name = ''
         month_def = []
@@ -209,6 +205,11 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         if case_path == subscription_path:
             case_name = 'Sub'
             rate_scenario = "subscription"
+
+        if case_path == options_path: #SA: options
+            case_name = 'Options'      #SA: options — own tariff file
+            rate_scenario = "options"
+
 
         print('---------------Postprocessing ' + str(case_name), 'Case ----------------')
 
@@ -249,9 +250,9 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         # Verify and implement actual number of simulation days.
         total_sim_days = 0
         generate_case_config = ''
-        if not os.path.isfile(os.path.join(output_case_path, 'generate_case_config.json')):
+        if not os.path.isfile(os.path.join(output_case_path, 'generate_case_config.json')): #SA
                 print('Copying generate_case_config.json to annual case folder')
-                shutil.copy2(os.path.join(case_path, '8_2016_01_pv_bt_fl_ev/generate_case_config.json'), os.path.join(output_case_path, 'generate_case_config.json'))
+                shutil.copy2(os.path.join(case_path, '8_2016_01_pv_bt_fl_ev/generate_case_config.json'), os.path.join(output_case_path, 'generate_case_config.json')) #SA
 
         for month in month_def:
             generate_case_config = pt.load_json(month[1], 'generate_case_config.json')
@@ -274,9 +275,9 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         GLD_prefix = '/Substation_'
 
         # Check if there is a plots folder - create if not.
-        check_folder = isdir(output_case_path + '/plots')
+        check_folder = isdir(output_case_path + '/plots') #SA
         if not check_folder:
-            os.makedirs(output_case_path + '/plots')
+            os.makedirs(output_case_path + '/plots') #SA
 
         # STEP 3 -- ANNUAL AGGREGATION AND ANALYSIS FUNCTIONS ------------------
         # (to be run once all month aggregation is complete)
@@ -289,33 +290,31 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
                 pt.tic()
                 year_meter_df, year_energysum_df, year_trans_sum_df = \
                     rm.annual_energy(month_def, GLD_prefix, str(dso_num), GLD_metadata)
-                # os.chdir(case_path)
-                os.chdir(write_case_path) #SA-521
-                year_meter_df.to_hdf(os.path.join(write_case_path,'energy_dso_' + str(dso_num) + '_data.h5'), key='energy_data')#SA-521
-                year_energysum_df.to_hdf(os.path.join(write_case_path, 'energy_dso_' + str(dso_num) + '_data.h5'), key='energy_sums')#SA-521
-                year_trans_sum_df.to_hdf(os.path.join(write_case_path, 'transactive_dso_' + str(dso_num) + '_data.h5'), key='trans_data')#SA-521
+                os.chdir(write_case_path) #SA
+                year_meter_df.to_hdf(os.path.join(write_case_path,'energy_dso_' + str(dso_num) + '_data.h5'), key='energy_data')#SA
+                year_energysum_df.to_hdf(os.path.join(write_case_path, 'energy_dso_' + str(dso_num) + '_data.h5'), key='energy_sums')#SA
+                year_trans_sum_df.to_hdf(os.path.join(write_case_path, 'transactive_dso_' + str(dso_num) + '_data.h5'), key='trans_data')#SA
                 print('Annual Customer Energy billing aggregation complete: DSO ' + str(dso_num))
                 pt.toc()
 
             # --------------- AGGREGATE ANNUAL AMENITY SCORES  -----------------
             if annual_amenity:
                 annual_amenity_df = pt.annual_amenity(GLD_metadata, month_def, GLD_prefix, str(dso_num))
-                # os.chdir(case_path)
-                os.chdir(write_case_path) #SA-521
+                os.chdir(write_case_path) #SA
                 pt.tic()
-                annual_amenity_df.to_hdf(os.path.join(write_case_path, 'amenity_dso_' + str(dso_num) + '_data.h5'), key='amenity_data') #SA-521
-                annual_amenity_df.to_csv(path_or_buf=os.path.join(write_case_path, 'amenity_dso_' + str(dso_num) + '_data.csv'))#SA-521
+                annual_amenity_df.to_hdf(os.path.join(write_case_path, 'amenity_dso_' + str(dso_num) + '_data.h5'), key='amenity_data') #SA
+                annual_amenity_df.to_csv(path_or_buf=os.path.join(write_case_path, 'amenity_dso_' + str(dso_num) + '_data.csv'))#SA
                 print('Annual Customer amenity impact aggregation complete: DSO ' + str(dso_num))
                 pt.toc()
 
         # --------------- AGGREGATE ANNUAL DSO LOADS and FIND QMAX  ------------
         if load_stats:  # Finds Q_max amongst other things.
-            pt.dso_load_stats(dso_range, month_def, output_case_path, metadata_path, True)
+            pt.dso_load_stats(dso_range, month_def, output_case_path, metadata_path, True) #SA
 
         # --------- AGGREGATE ANNUAL LMPS LOADS for FORECASTER RETUNING  -------
         if annual_lmps:
             for dso_num in dso_range:
-                pt.dso_lmp_stats(month_def, output_case_path, renew_forecast_file, dso_range)
+                pt.dso_lmp_stats(month_def, output_case_path, renew_forecast_file, dso_range) #SA
 
                 # Plot comparison of simulation wholesale prices to actual market data
                 # pt.plot_lmp_stats(case_path, case_path, dso_num, 7)
@@ -324,10 +323,10 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
             # Annual LMP needs to be run once to ensure that the annual opf file is created
             # TODO: Check if this means a separate run is needed for gen_stats
             # before metrics flags that follow it.
-            GenAMES_df = pt.generation_statistics(output_case_path, config_path, system_case, total_day_range, False)
+            GenAMES_df = pt.generation_statistics(output_case_path, config_path, system_case, total_day_range, False) #SA
 
         if train_lmps:
-            obj = qc.DSO_LMPs_vs_Q(output_case_path)
+            obj = qc.DSO_LMPs_vs_Q(output_case_path) #SA
             obj.multiple_fit_calls()
             obj.make_json_out()
 
@@ -337,11 +336,11 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         # dso_num = '1'
         if wholesale:
             for dso_num in dso_range:
-                qmax_df = pd.read_csv(output_case_path + '/Qmax.csv', index_col=[0])
+                qmax_df = pd.read_csv(output_case_path + '/Qmax.csv', index_col=[0]) #SA
                 time_of_system_peak = datetime.fromisoformat(qmax_df.loc['DSO_Total', 'Time of Peak'])
-                Market_Purchases = ep.Wh_Energy_Purchases(output_case_path, str(dso_num), True)
+                Market_Purchases = ep.Wh_Energy_Purchases(output_case_path, str(dso_num), True) #SA
                 print(Market_Purchases)
-                os.chdir(output_case_path)
+                os.chdir(output_case_path) #SA
                 with open('DSO' + str(dso_num) + '_Market_Purchases.json', 'w') as f:
                     json.dump(Market_Purchases, f, indent=2)
 
@@ -352,6 +351,9 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         # Run Customer billing code to determine revenues and iterate tariffs to match expenses
         # Run final DSO cash flow with final customer revenues.
         #  TODO: break DSO CFS into two parts and execute first part here to have required revenue ready.
+
+        dso_range = [1] #SA: for testing DSO 1
+
         if retail:
             dso_df = None
             for dso_num in dso_range:
@@ -392,13 +394,13 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
                 trans_cost_balance_method = None
                 include_RT = False   # Do (or do not) include RT cost correction component in customer billing.
 
-                print("START multiplier:", bl_mult) #SA-521
-                print("write_case_path:", write_case_path)#SA-521
-                print("Before writing HDF")#SA-521
-                print("Before DSO_rate_making")#SA-521
+                print("START multiplier:", bl_mult) #SA
+                print("write_case_path:", write_case_path)#SA
+                print("Before writing HDF")#SA
+                print("Before DSO_rate_making")#SA
 
                 DSO_Cash_Flows, DSO_Revenues_and_Energy_Sales, tariff, surplus_err = rm.DSO_rate_making(
-                    output_case_path,
+                    output_case_path, #SA
                     demand_case_path,
                     dso_num,
                     GLD_metadata,
@@ -410,20 +412,23 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
                     trans_cost_balance_method,
                     include_RT,
                     bl_demand_df_multiplier = bl_mult, #SA
+                    mult_case = mult_case, #SA
+                    fixed_charge_factor=fixed_charge_factor, #SA
                 )
 
                 # Example of getting an annual customer bill in dictionary form:
                 customer = list(GLD_metadata['billingmeters'].keys())[0]
-                cust_bill_file = output_case_path + '/bill_dso_' + str(dso_num) + '_data.h5'
+                cust_bill_file = output_case_path + '/bill_dso_' + str(dso_num) + '_data.h5' #SA
                 cust_bills = pd.read_hdf(cust_bill_file, key='cust_bill_data', mode='r')
-                cust_energy = pd.read_hdf(output_case_path + '/energy_dso_' + str(dso_num) + '_data.h5', key='energy_data', mode='r') #SA-521
-                customer_bill = rm.get_cust_bill(customer, cust_bills, GLD_metadata, cust_energy, rate_scenario)
+                cust_energy = pd.read_hdf(output_case_path + '/energy_dso_' + str(dso_num) + '_data.h5', key='energy_data', mode='r') #SA
+                # customer_bill = rm.get_cust_bill(customer, cust_bills, GLD_metadata, cust_energy, rate_scenario)
+                customer_bill = rm.get_cust_bill(customer,cust_bills,GLD_metadata,cust_energy,rate_scenario) #SA:Options
                 print(customer_bill)
 
                 print("DSO " + str(dso_num) + ": Surplus error = " + str(surplus_err) + "%")
                 pt.toc()
 
-                os.chdir(output_case_path)
+                os.chdir(output_case_path) #SA
                 with open('DSO' + str(dso_num) + '_Cash_Flows.json', 'w') as f:
                     json.dump(DSO_Cash_Flows, f, indent=2)
                 with open('DSO' + str(dso_num) + '_Revenues_and_Energy_Sales.json', 'w') as f:
@@ -436,15 +441,16 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         # --------------- DETERMINE CASHFLOW STATEMENTS  -----------------------
         # Run final DSO cash flow with final customer revenues.
 
+        
         if customer_cfs:
-            # dso_range = [1]
+            dso_range = [1]
             create_customer_df = True
             if create_customer_df:
-                customer_df = hf.get_customer_df(dso_range, output_case_path, metadata_path, rate_scenario, bl_demand_df_multiplier = bl_mult) #SA-521
-                customer_df.to_hdf(output_case_path + '/Master_Customer_Dataframe.h5', key='customer_data')
-                customer_df.to_csv(path_or_buf=output_case_path + '/Master_Customer_Dataframe.csv')
+                customer_df = hf.get_customer_df(dso_range, output_case_path, metadata_path,rate_scenario, bl_demand_df_multiplier=bl_mult) #SA
+                customer_df.to_hdf(output_case_path + '/Master_Customer_Dataframe.h5', key='customer_data') #SA
+                customer_df.to_csv(path_or_buf=output_case_path + '/Master_Customer_Dataframe.csv') #SA
             else:
-                customer_df = pd.read_hdf(output_case_path + '/Master_Customer_Dataframe.h5', key='customer_data', mode='r')
+                customer_df = pd.read_hdf(output_case_path + '/Master_Customer_Dataframe.h5', key='customer_data', mode='r') #SA
 
             main_variables = ['dso', 'tariff_class', 'building_type', 'cust_participating', 'cooling', 'heating', 'income_level']
             variables_combs = [['tariff_class', 'cust_participating'],
@@ -457,7 +463,7 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
             ]
 
             customer_mean_df = hf.get_mean_for_diff_groups(customer_df, main_variables, variables_combs, cfs_start_position=25)
-            customer_mean_df.to_csv(path_or_buf=output_case_path + '/Customer_CFS_Summary.csv')
+            customer_mean_df.to_csv(path_or_buf=output_case_path + '/Customer_CFS_Summary.csv') #SA
 
         if dso_cfs:
             (
@@ -470,14 +476,14 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
                 dso_range,
                 generate_case_config,
                 DSOmetadata,
-                output_case_path,
-                base_case_path,
-                rate_scenario,
+                output_case_path, #SA
+                base_case_path, #SA
+                rate_scenario, #SA:options
             )
 
-            DSO_df.to_csv(path_or_buf=output_case_path + '/DSO_CFS_Summary.csv')
+            DSO_df.to_csv(path_or_buf=output_case_path + '/DSO_CFS_Summary.csv') #SA
 
-            os.chdir(output_case_path)
+            os.chdir(output_case_path) #SA
             i = 0
             for dso_num in dso_range:
                 with open('DSO' + str(dso_num) + '_Capital_Costs.json', 'w') as f:
@@ -496,7 +502,7 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         stats = True
         if stats:
             bill = True
-            rci_df = pt.RCI_analysis(dso_range, month_def[0][1], output_case_path, metadata_path, dso_metadata_file, bill)
+            rci_df = pt.RCI_analysis(dso_range, month_def[0][1], output_case_path, metadata_path, dso_metadata_file, bill) #SA
             params = [
                 # ['houses', 'SINGLE_FAMILY', 'cooling_COP'],
                 ['billingmeters', 'commercial', 'sqft'],
@@ -513,7 +519,7 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
 
             for para in params:
                 pt.metadata_dist_plots(system=para[0], sys_class=para[1], variable=para[2], dso_range=dso_range,
-                                    case=month_def[0][1], data_path=output_case_path, metadata_path=metadata_path,
+                                    case=month_def[0][1], data_path=output_case_path, metadata_path=metadata_path, #SA
                                     agent_prefix=agent_prefix)
 
 def batch_process():
@@ -522,38 +528,299 @@ def batch_process():
     run_base = True
     run_annual_postprocessing(case_list, base_case_path, demand_case_path, run_base)
 
-def one_process():
-    # Select case to post-process
-    case = subscription_path #flat_path
+#SA: This function calculates the fixed charges for all factors and stores them in a JSON file. The formula used is:
+# charge = transactive_fixed_charge + (factor * energy_sales * transactive_rate) /(12 * num_customers)
+def calculate_and_store_fixed_charges(metadata_path, factors, rate_scenario="subscription"):
+    """
+    Calculate fixed charges for all factors and store in JSON once.
+    Formula: charge = transactive_fixed_charge + (factor*energy_sales*transactive_rate)/(12*num_customers)
+    """
+    
+    transactive_fixed_charge = 10.0  # Base fixed charge in $/month
+    
+    # Data from table
+    data = {
+        "residential": {
+            "total_customers": 893 * 3816.79,
+            "transactive_rate": 0.046448735,
+            "energy_sales": 40904069954,
+        },
+        "commercial": {
+            "total_customers": 50 * 3816.79,
+            "transactive_rate": 0.046448735,
+            "energy_sales": 33392951208,
+        },
+        "industrial": {
+            "total_customers": 1 * 41125,
+            "transactive_rate": 0.046448735,
+            "energy_sales": 19_205_124_825,
+        },
+    }
+    
+    # Factors to test
+    factor_list = factors
+    
+    # Load tariff
+    file_name = f"rate_case_values_Sub.json"
+    tariff = pt.load_json(metadata_path, file_name, False)
+    
+    # Create base_connection_charge dict for each customer class
+    for cust_class in ["residential", "commercial", "industrial"]:
+        tariff["DSO_1"][cust_class]["base_connection_charge"] = {}
+        
+        for factor in factor_list:
+            num_cust = data[cust_class]["total_customers"]
+            energy = data[cust_class]["energy_sales"]
+            rate = data[cust_class]["transactive_rate"]
+            
+            charge = transactive_fixed_charge + (factor * energy * rate) / (12 * num_cust)
+            tariff["DSO_1"][cust_class]["base_connection_charge"][str(factor)] = charge
+    
+    # Write to JSON
+    tariff_file = os.path.join(metadata_path, file_name)
+    with open(tariff_file, 'w') as f:
+        json.dump(tariff, f, indent=2)
+    
+    # Print summary
+    print("\n" + "="*80)
+    print("FIXED CHARGES STORED IN JSON")
+    print("="*80)
+    print(f"File: {tariff_file}\n")
+    
+    print(f"{'Factor':<15}", end="")
+    for cust_class in ["residential", "commercial", "industrial"]:
+        print(f"{cust_class:<20}", end="")
+    print()
+    print("-" * 80)
+    
+    for factor in factor_list:
+        print(f"{factor:<15}", end="")
+        for cust_class in ["residential", "commercial", "industrial"]:
+            charge = tariff["DSO_1"][cust_class]["base_connection_charge"][str(factor)]
+            print(f"${charge:<19.2f}", end="")
+        print()
+    
+    print("="*80 + "\n")
+    
+    return factor_list
 
+#SA: Fixed Factor Dict End
+def one_process():
+    case = subscription_path  # flat_path, subscription_path, options_path, transactive_path
     base_case_path = flat_path
     demand_case_path = flat_path
     run_base = False
 
-    # case_list = []
-    # case_list.append(str(case))
-    # run_annual_postprocessing(case_list, base_case_path, demand_case_path, run_base)
+    bl_mult_list = [0, 0.2, 0.6, 1.2] #[0.4, 0.8, 1.0]
+    #     mult_case_list = [
+    #     "time_varying", "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
+    #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type"]
+    mult_case_list =  ['time_varying', 'yearly_tariff_class', 'monthly_tariff_class', 'seasonal_tariff_class', 'monthly_tariff_class_building_type', 'seasonal_tariff_class_building_type', 'yearly_tariff_class_building_type']
+    fixed_charge_factor_list = [0] #[0, 0.5, 1.0]
 
-    #SA-521 START
-    bl_mult_list = ['5'] #[0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
+    # Only subscription and options depend on the baseline multiplier and the
+    # baseline variant. Every other scenario sweeps the fixed charge only.
+    baseline_dependent = case in [subscription_path, options_path]
+    if baseline_dependent:
+        combos = [(b, m) for m in mult_case_list for b in bl_mult_list]
+    else:
+        combos = [(1.0, "time_varying")]  # placeholders, unused downstream
+
+    total = len(combos) * len(fixed_charge_factor_list)
+    succeeded, failures = [], []
+    n_done = 0
+
+    for bl_mult, mult_case in combos:
+        for factor in fixed_charge_factor_list:
+            plt.close('all')
+            n_done += 1
+
+            if baseline_dependent:
+                folder = f"mult{bl_mult}_{mult_case}_fixed{factor}"
+            else:
+                folder = f"fixed{factor}"
+
+            output_case_path = os.path.join(case, folder)
+            os.makedirs(output_case_path, exist_ok=True)
+
+            print(f"\n{'='*80}")
+            print(f"[{n_done}/{total}] Running: {output_case_path}")
+            if baseline_dependent:
+                print(f"  mult={bl_mult}, mult_case={mult_case}, "
+                      f"fixed_charge_factor={factor}")
+            else:
+                print(f"  fixed_charge_factor={factor}")
+            print(f"{'='*80}\n")
+
+            # An options run consumes the subscription rate design. Check for
+            # it up front so a missing artifact fails immediately instead of
+            # after all the upstream metrics have been recomputed.
+            if case == options_path:
+                needed = os.path.join(
+                    output_case_path.replace("Options", "Subscription"),
+                    "DSO_1_subscription_rate_design.json")
+                if not os.path.isfile(needed):
+                    print(f"SKIP [{folder}]: subscription rate design not "
+                          f"found\n  {needed}\n  Run the subscription case "
+                          f"for '{folder}' first.")
+                    failures.append(
+                        (folder, "missing subscription rate design"))
+                    continue
+
+            try:
+                # DSO_rate_making needs base_connection_charge as a
+                # factor-keyed dict. Rebuild it before the run so the correct
+                # fixed_charge_factor is always applied.
+                calculate_and_store_fixed_charges(
+                    metadata_path, fixed_charge_factor_list,
+                    rate_scenario="subscription")
+
+                run_annual_postprocessing(
+                    case_list=[case],
+                    base_case_path=flat_path,
+                    demand_case_path=flat_path,
+                    run_base=run_base,
+                    bl_mult=bl_mult,
+                    input_case_path=case,
+                    output_case_path=output_case_path,
+                    mult_case=mult_case,
+                    fixed_charge_factor=factor,
+                )
+                succeeded.append(folder)
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                print(f"ERROR [{folder}]: {e}")
+                failures.append((folder, f"{type(e).__name__}: {e}"))
+
+    print(f"\n{'='*80}")
+    if failures:
+        print(f"{len(failures)} of {total} scenario(s) FAILED "
+              f"({len(succeeded)} succeeded)")
+        for folder, err in failures:
+            print(f"   FAIL  {folder}: {err.splitlines()[0]}")
+        for folder in succeeded:
+            print(f"   OK    {folder}")
+    else:
+        print(f"All {total} scenario(s) completed successfully.")
+        for folder in succeeded:
+            print(f"   OK    {folder}")
+    print(f"{'='*80}")
     
-    for bl_mult in bl_mult_list:
-        input_case_path = subscription_path
-        output_case_path = os.path.join(subscription_path, f"mult{bl_mult}")
-        os.makedirs(output_case_path, exist_ok=True)
-        # copy ONLY if needed minimal structure (optional safe)
-        # but DO NOT copy simulation inputs
-        case_list = [input_case_path]
-        run_annual_postprocessing(
-        case_list=[subscription_path],  
-        base_case_path=flat_path,
-        demand_case_path=flat_path,
-        run_base=run_base,
-        bl_mult=bl_mult,
-        input_case_path=subscription_path,
-        output_case_path=output_case_path
-        )
-    #SA-521 END
+# def one_process():
+#     case = flat_path #options_path  #subscription_path #options_path 
+#     base_case_path = flat_path
+#     demand_case_path = flat_path
+#     run_base = False
+
+#     bl_mult_list = [1.0]
+#     mult_case_list = ['yearly_tariff_class']
+#     fixed_charge_factor_list = [0.0] #[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] 
+
+    
+#     # STEP 2: Loop through scenarios
+#     for mult_case in mult_case_list:
+#         for bl_mult in bl_mult_list:
+#             for factor in fixed_charge_factor_list:
+#                 plt.close('all')
+#                 calculate_and_store_fixed_charges(metadata_path, fixed_charge_factor_list, rate_scenario="subscription")
+                
+#                 output_case_path = os.path.join(
+#                     case, 
+#                     f"mult{bl_mult}_{mult_case}_fixed{factor}"
+#                 )
+#                 os.makedirs(output_case_path, exist_ok=True)
+                
+#                 print(f"\n{'='*80}")
+#                 print(f"Running: mult={bl_mult}, case={mult_case}, fixed_charge_factor={factor}")
+#                 print(f"{'='*80}\n")
+                
+#                 try:
+#                     run_annual_postprocessing(
+#                         case_list=[case],
+#                         base_case_path=flat_path,
+#                         demand_case_path=flat_path,
+#                         run_base=run_base,
+#                         bl_mult=bl_mult,
+#                         input_case_path=subscription_path,
+#                         output_case_path=output_case_path,
+#                         mult_case=mult_case,
+#                         fixed_charge_factor=factor,  
+#                     )
+#                 except Exception as e:
+#                     print(f"ERROR: {str(e)}")
+    
+#     print("\n✓ All scenarios complete.")
+
+
+
+# def one_process():
+#     # Select case to post-process
+#     case = subscription_path #flat_path
+
+#     base_case_path = flat_path
+#     demand_case_path = flat_path
+#     run_base = False
+
+#     # case_list = []
+#     # case_list.append(str(case))
+#     # run_annual_postprocessing(case_list, base_case_path, demand_case_path, run_base)
+
+#     #SA-521 START
+#     # bl_mult_list = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2] 
+#     bl_mult_list = [0.6]
+
+#     mult_case_list = ['time_varying', 'monthly_tariff_class'] 
+
+#     # mult_case_list = ['time_varying', 'hourly_tariff_class', 'hourly_tariff_class_building_type'] #, 'seasonal_tariff_class_building_type', 'yearly_tariff_class_building_type']
+
+#     # mult_case_list = ['monthly_tariff_class', 'seasonal_tariff_class',
+#     #                    'yearly_tariff_class', 
+#     #                    'monthly_tariff_class_building_type', 
+#     #                    'seasonal_tariff_class_building_type', 
+#     #                    'yearly_tariff_class_building_type', 'monthly_weekday_weekend_tariff_class', 'monthly_weekday_weekend_tariff_class_building_type',
+#     #                     'seasonal_weekday_weekend_tariff_class', 'seasonal_weekday_weekend_tariff_class_building_type',
+#     #                         'yearly_weekday_weekend_tariff_class', 'yearly_weekday_weekend_tariff_class_building_type' ] 
+
+
+# #     mult_case_list = [
+# #     "time_varying", "hourly_tariff_class", "hourly_tariff_class_building_type",
+# #     "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
+# #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type",
+# #     "monthly_weekday_weekend_tariff_class", "seasonal_weekday_weekend_tariff_class", "yearly_weekday_weekend_tariff_class",
+# #     "monthly_weekday_weekend_tariff_class_building_type", "seasonal_weekday_weekend_tariff_class_building_type", "yearly_weekday_weekend_tariff_class_building_type"  
+# # ]
+
+#     # mult_case_list = [
+#     #     # "time_varying", "hourly_tariff_class", "hourly_tariff_class_building_type",
+#     #     "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
+#     #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type",
+#     #     "monthly_weekday_weekend_tariff_class", "seasonal_weekday_weekend_tariff_class", "yearly_weekday_weekend_tariff_class",
+#     #     "monthly_weekday_weekend_tariff_class_building_type", "seasonal_weekday_weekend_tariff_class_building_type", "yearly_weekday_weekend_tariff_class_building_type"  
+#     # ]
+    
+#     for mult_case in mult_case_list:
+#         for bl_mult in bl_mult_list:
+#             plt.close('all')  # ADD THIS — force-close all leaked figures from previous iteration
+#             input_case_path = subscription_path
+#             output_case_path = os.path.join(subscription_path, f"mult{bl_mult}_{mult_case}")
+#             os.makedirs(output_case_path, exist_ok=True)
+#             # copy ONLY if needed minimal structure (optional safe)
+#             # but DO NOT copy simulation inputs
+#             case_list = [input_case_path]
+#             run_annual_postprocessing(
+#             case_list=[subscription_path],  
+#             base_case_path=flat_path,
+#             demand_case_path=flat_path,
+#             run_base=run_base,
+#             bl_mult=bl_mult,
+#             input_case_path=subscription_path,
+#             output_case_path=output_case_path,
+#             mult_case=mult_case
+#             )
+
+    
+#     #SA-521 END
 
 
 if __name__ == "__main__":
