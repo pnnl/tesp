@@ -1,6 +1,7 @@
 # Classes for Design and Debugging Transactive Mechanisms
 
 **Author:** Trevor Hardy
+
 **Last Update:** 13 Feb 2025
 
 The DSO+T and Rates analysis have shown there is a need for a more systematic methodology of designing, testing, debugging, and validating a transactive mechanism. This document is an initial draft to explain how the software architecture could be designed to make these activities more easily accomplished. The core of this concept is providing coding support around defining and validating the timing and topology of the data exchanges between actors in the transactive system. With an appropriate architecture, tooling can be put in place to make development of a new transactive mechanism more easily accomplished and more clearly documented.
