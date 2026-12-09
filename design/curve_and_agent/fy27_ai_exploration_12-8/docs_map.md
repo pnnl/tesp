@@ -19,7 +19,9 @@ This shows which documents describe what, and how much to trust each one today.
 | `src/.../agent_redesign/dso_structure.md` | Jessica's DSO = DO + MO + LSE with a retail market | `agent_redesign` | **Current for the code**, but conflicts with the plan (retail market) |
 | `src/.../agent_redesign/abstractions_vs_curve_and_agent.md` | Which `curve_and_agent` ABCs were adapted, replaced or dropped | Both | **Current** |
 | `src/.../agent_redesign/Trevor's Thoughts.md` | Trevor's review of Jessica's design (2 Dec) | `agent_redesign` | **Current**: open review points |
-| `design/PySO_and_curve_and_agent.md` | PySO vs `curve_and_agent` gaps; recommends a pluggable clearing engine (Nathan, Oct) | Both | **Current**, but calls `tso.py` "empty", which is out of date |
+| `design/PySO_and_curve_and_agent.md` | PySO vs `curve_and_agent` gaps; recommends a pluggable clearing engine (Nathan, Oct) | Both | **Current**, but calls `tso.py` "empty", which is out of date. Written from the public GitHub PySO, which lags GitLab. Its PySO claims are re-checked in `pyso_offload.md` section 8 |
+| PySO's own docs: `docs/` in the GitLab clone at `/home/gray/git/pyso` (`state_machine_config.md`, `defaults.md`, `restart_design.md`, `pclr.md`, `FederateDesign.svg`, `PySOMarketStates.png`) | How PySO's states, callbacks, defaults, restart and price-responsive loads work | PySO 0.2.8 | **Current**: the authority on PySO |
+| `fy27_ai_exploration_12-8/pyso_offload.md` (this folder) | Which market jobs PySO can take over, and what stays ours | PySO and both codebases | **Current** |
 
 ## Context and older designs
 
@@ -50,11 +52,12 @@ This shows which documents describe what, and how much to trust each one today.
   - The LSE: `DSO Redesign.md`.
   - "The DSO": `curve_and_agent`.
   - Split: `agent_redesign` has the MO aggregate device bids and the LSE bid the inflexible load.
-- **How many market phases?** 9 (`curve_and_agent` agents), 2 (`curve_and_agent` stubs and PySO), 3 (`agent_redesign`), 5 timed steps (`FY27_Demonstration_sd.plantuml`).
+- **How many market phases?** 9 (`curve_and_agent` agents), 2 (`curve_and_agent` stubs), bidding → clearing → idle plus start and end bookend states (PySO), 3 (`agent_redesign`), 5 timed steps (`FY27_Demonstration_sd.plantuml`).
 - **Which markets?**
   - RT energy only: the FY27 plan and `notes.md`.
   - DA + RT: `agent_redesign` and `DSO_redesign`.
   - Many products: the `curve_and_agent` design.
+- **Which PySO?** `PySO_and_curve_and_agent.md` read the public GitHub copy. The installed one is the GitLab version, which is newer.
 - **Who drives the timing?**
   - Each agent steps itself: `curve_and_agent`.
   - The DSO calls the agents: `agent_redesign`.

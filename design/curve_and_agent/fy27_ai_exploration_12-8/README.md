@@ -4,14 +4,15 @@
 
 **Goal:** see quickly how the code works today, and what is broken or missing, without reading 26,000 lines of Python.
 
-## The big picture in six sentences
+## The big picture in seven sentences
 
 1. There are **two separate codebases** for the same idea. `curve_and_agent` was written by an LLM in FY26 and is mid-refactor. `agent_redesign` is Jessica's FY27 work. Neither imports the other.
 2. **Nothing runs the FY27 loop end to end.** That loop is generator agents → TSO ← DSO ← device agents, with the price flowing back down. Each codebase has a different part of it.
 3. **`curve_and_agent` has the right TSO/DSO shape**, matching the FY27 plan, but only with toy curves. Its real device agents have never been connected to those stubs.
 4. **`agent_redesign` has working agents**, but its DSO runs its own retail market (DO + MO + LSE) and has no TSO. The wholesale price comes from the LSE's own forecast curve.
-5. **Several concepts are built two or three times**, and the copies don't agree: DSO, TSO, market clearing, market timing, device agent, HVAC/EV models. The market timing mismatch would actively break things if the pieces were joined as they are.
-6. **Not started anywhere:** generator agents, a year-long 8-node ERCOT run, HELICS/CST federates (everything is in-process Python calls), a weather/data server, and fast data-driven agent models.
+5. **Several concepts are built two or three times**, and the copies don't agree: DSO, TSO, market clearing, market timing, device agent, HVAC/EV models.
+6. **PySO can take over the TSO's clearing and clock, but not the agent side.** It does not collect curves from agents, add them up, or give each agent a result. The `pyso_tso.py` and `pyso_dso.py` wrappers don't match the installed PySO, so none of this works yet (diagrams 08 to 10).
+7. **Not started anywhere:** generator agents, a year-long 8-node ERCOT run, HELICS/CST federates (everything is in-process Python calls), a weather/data server, and fast data-driven agent models.
 
 ## How to read the diagrams
 
@@ -83,15 +84,13 @@ Read across each row:
 - In `curve_and_agent`, the "price → setpoint" step exists but is **skipped** by the main `step()` loop. Only the hand-scripted demos reach it.
 - `agent_redesign` has the five steps FY27 needs (observe, flexibility, bid, control, actuate). Both its device models are physics-based, and the "statistical" version raises `NotImplementedError` (`hvac_agent_stub.py:1731`).
 
-## 06. Market timing: three clocks for one market
+## 06. Market timing: how each design divides up the time
 ![](png/06_market_timing.png)
 
 - The FY27 plan asks for **one** shared state machine for operators and participants. There are three today, plus a fourth sequence in `design/FY27_Demonstration_sd.plantuml`.
-- **Concrete consequence:**
-  - A `curve_and_agent` agent submits its bid at −420 s.
-  - The TSO/DSO stubs (`dso.py:26-38`) are still collecting bids for the previous interval at that point, and they empty their book at −240 s.
-  - So if you connect them as they are, every bid lands in the wrong interval.
-- `agent_redesign` has no clock: its DSO calls open → clear → dispatch back-to-back.
+- **`curve_and_agent` agents have 9 phases, but only 5 take time** (ACTIVE, NEGOTIATION, LEAD, DELIVERY, RECONCILE). INACTIVE is before the window and EXPIRED is after it. ASSESSMENT and DELIVERY LEAD are instant steps at the moment of clearing.
+- **PySO's timing is configurable.** You set the state names, their order, when each starts, and a function to run on entering or leaving each one. A state can last zero time. PySO can't run overlapping rounds, loop back (for example from ASSESSMENT to ACTIVE), or count backwards from clearing. The `curve_and_agent` agent lifecycle uses all three, so it could be listed in PySO but not run as it works today.
+- `agent_redesign` has no clock: its DSO calls open → clear → dispatch back to back.
 
 ## 07. Open question: what does the DSO do in FY27?
 ![](png/07_dso_options.png)
@@ -106,12 +105,14 @@ Read across each row:
 
 ## PySO: how much of our market code can it replace?
 
-Full write-up: [`pyso_offload.md`](pyso_offload.md). It is based on reading the installed GitLab PySO (0.2.8). Nothing about PySO's solver behaviour or speed has been run yet.
+Full write-up: [`pyso_offload.md`](pyso_offload.md). It is based on reading the installed GitLab PySO (0.2.8) and its docs. Nothing about PySO's solver behaviour or speed has been run yet.
+
+`design/PySO_and_curve_and_agent.md` was written from the public GitHub PySO, which lags GitLab. Section 8 of `pyso_offload.md` re-checks it: its PySO claims mostly hold, and the three `run_tso.py` bugs it reports are still in the GitLab version.
 
 ## 08. Which market jobs can PySO take over?
 ![](png/08_pyso_jobs.png)
 
-- **Use PySO for:** clearing the TSO's market, a price at each location (LMP), demand bids as native price-responsive loads, the market clock, and saving or restarting results.
+- **Use PySO for:** clearing the TSO's market, demand bids as native price-responsive loads, the market clock, and saving or restarting results. A price at each location (LMP) is also available, but FY27 doesn't model power flow, so a single bus is enough this year.
 - **Keep ours:** taking curves from many agents, adding up device curves, and giving each agent its own result.
 
 ## 09. The one mismatch: PySO pulls bids, our agents push them
@@ -125,6 +126,7 @@ Full write-up: [`pyso_offload.md`](pyso_offload.md). It is based on reading the 
 
 - One option for the TSO. Green is PySO's. Yellow is what we would write.
 - The open problem is the clock: PySO gives it to the market object only, so the DSO and agents have no way to follow it yet.
+- PySO's own design drawing (`FederateDesign.svg`) shows market participants sending bids to markets, but no participant code exists. Ask the PySO team before building our own version.
 
 ---
 
@@ -143,5 +145,5 @@ Full write-up: [`pyso_offload.md`](pyso_offload.md). It is based on reading the 
   - `agent_redesign`: run from a copy (128/129 passed; the failure is a test-assertion detail in `test_planner.py`).
 - **Examples:** run from copies in `/tmp`. The `curve_and_agent` examples were run on the pre-refactor snapshot.
 - **Data flows:** traced in the code. Each claim that something is "never called" or "not connected" was checked with a search across `src/` and `examples/`.
-- **PySO:** read from the installed GitLab copy in the pixi environment. Before this was checked, statements about PySO came from comments in `curve_and_agent`, not from PySO's source.
+- **PySO:** read from the installed GitLab copy in the pixi environment, and from a clone of the GitLab repo at `/home/gray/git/pyso` (same commit) including its `docs/`. Before this was checked, statements about PySO came from comments in `curve_and_agent`, not from PySO's source.
 - **Documents:** were treated as claims, not facts. Where a doc and the code disagree, the diagrams follow the code.
