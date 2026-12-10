@@ -6,10 +6,14 @@ Ground truth:
   - SupplyCurve: upward-sloping interpolation
   - DSOInflexibleLoadBid: perfectly inelastic (vertical) demand
   - DSOLoadEstimationEngine: Q_inflex = total - flexible + losses - solar
+  - MarketOperator: demand curves cleared by PySO against an Egret generator
+    case. Prices are hand-calculated from the two_generator_case fixture:
+    200 kW at $0.02/kWh, then 300 kW at $0.10/kWh.
 """
 
+import pandas as pd
 import pytest
-from tesp_support.curve_and_agent.data_types import BidPoint, DSOInflexibleLoadBid
+from tesp_support.curve_and_agent.data_types import BidCurve, BidPoint, DSOInflexibleLoadBid
 from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
 from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
 # ===================================================================
@@ -117,6 +121,100 @@ class TestDSOLoadEngineMetering:
         )
         # No return value; just verify it completes without error
 
+
+
+# ===================================================================
+# MarketOperator (needs PySO and Egret)
+# ===================================================================
+
+START = pd.Timestamp("2025-01-01")
+
+
+@pytest.fixture
+def mo(two_generator_case):
+    pytest.importorskip("egret")
+    from tesp_support.curve_and_agent.markets.market_operator import MarketOperator
+
+    return MarketOperator(two_generator_case)
+
+
+def _clear(mo, **bids):
+    for who, curve in bids.items():
+        mo.submit_bid(who, curve)
+    return mo.clear_market(START)
+
+
+def fixed(kw):
+    """Demand that wants ``kw`` at any price."""
+    return BidCurve([BidPoint(0.20, kw)])
+
+
+class TestCurveToBlocks:
+    def test_first_point_is_fixed_and_each_segment_is_priced_at_its_middle(self):
+        pytest.importorskip("egret")
+        from tesp_support.curve_and_agent.markets.market_operator import _blocks
+
+        (fixed_mw, no_price), (block_mw, block_price) = _blocks(
+            BidCurve([BidPoint(0.20, 100.0), BidPoint(0.05, 400.0)]))
+        assert (fixed_mw, no_price) == (pytest.approx(0.1), None)  # kW -> MW
+        assert block_mw == pytest.approx(0.3)
+        assert block_price == pytest.approx(125.0)  # $0.125/kWh -> $125/MWh
+
+
+class TestGetModel:
+    def test_bids_become_loads_on_the_reference_bus(self, mo):
+        mo.submit_bid("d", BidCurve([BidPoint(0.20, 100.0), BidPoint(0.05, 400.0)]))
+        md = mo.get_model(pd.date_range(START, periods=1, freq="5min"))
+        loads = md.data["elements"]["load"]
+        assert loads["d#0"] == {"bus": "b", "in_service": True, "p_load": pytest.approx(0.1)}
+        assert loads["d#1"]["p_load"] == pytest.approx(0.3)
+        assert loads["d#1"]["p_price"] == pytest.approx(125.0)
+        assert set(md.data["elements"]["generator"]) == {"cheap", "dear"}
+
+    def test_case_loads_are_dropped_and_callers_case_is_untouched(self, two_generator_case):
+        pytest.importorskip("egret")
+        from tesp_support.curve_and_agent.markets.market_operator import MarketOperator
+
+        two_generator_case["elements"]["load"] = {"old": {"bus": "b", "p_load": 1.0}}
+        mo = MarketOperator(two_generator_case)
+        assert "old" not in mo.get_model(pd.date_range(START, periods=1, freq="5min")).data["elements"]["load"]
+        assert "old" in two_generator_case["elements"]["load"]
+
+
+class TestClearMarket:
+    def test_small_fixed_demand_is_priced_by_the_cheap_generator(self, mo):
+        result = _clear(mo, d=fixed(150.0))
+        assert result.cleared_price == pytest.approx(0.02, abs=1e-6)
+        assert result.cleared_quantity == pytest.approx(150.0, abs=1e-3)
+
+    def test_larger_fixed_demand_is_priced_by_the_dear_generator(self, mo):
+        result = _clear(mo, d=fixed(300.0))
+        assert result.cleared_price == pytest.approx(0.10, abs=1e-6)
+        assert result.cleared_quantity == pytest.approx(300.0, abs=1e-3)
+
+    def test_flexible_block_is_served_when_its_price_beats_the_market(self, mo):
+        # 100 kW fixed + a 300 kW block at $0.125. Supply up to 500 kW costs at most $0.10.
+        result = _clear(mo, d=BidCurve([BidPoint(0.20, 100.0), BidPoint(0.05, 400.0)]))
+        assert result.cleared_price == pytest.approx(0.10, abs=1e-6)
+        assert result.cleared_quantity == pytest.approx(400.0, abs=1e-3)
+
+    def test_flexible_block_sets_the_price_when_supply_runs_out(self, mo):
+        # 100 kW fixed + a 500 kW block at $0.125, but only 500 kW of supply.
+        result = _clear(mo, d=BidCurve([BidPoint(0.20, 100.0), BidPoint(0.05, 600.0)]))
+        assert result.cleared_price == pytest.approx(0.125, abs=1e-6)
+        assert result.cleared_quantity == pytest.approx(500.0, abs=1e-3)
+
+    def test_each_bidder_gets_its_own_quantity(self, mo):
+        _clear(mo, d1=fixed(100.0), d2=fixed(150.0))
+        results = mo.propagate_results()
+        assert results["d1"].cleared_quantity == pytest.approx(100.0, abs=1e-3)
+        assert results["d2"].cleared_quantity == pytest.approx(150.0, abs=1e-3)
+        assert results["d1"].cleared_price == results["d2"].cleared_price == pytest.approx(0.10, abs=1e-6)
+
+    def test_a_new_bid_replaces_the_old_one(self, mo):
+        mo.submit_bid("d", fixed(300.0))
+        result = _clear(mo, d=fixed(150.0))
+        assert result.cleared_quantity == pytest.approx(150.0, abs=1e-3)
 
 # ===================================================================
 # DSO Metering Impact Test

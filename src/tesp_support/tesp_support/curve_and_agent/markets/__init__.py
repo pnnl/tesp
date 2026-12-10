@@ -163,6 +163,7 @@ from .market_object import MarketObject
 from .market_communications import MarketCommunicationInterface
 
 # -- Market Operator ----------------------------------------------------------
+from .market_operator import MarketOperator
 from .legacy_market_operator import LegacyMarketOperator  # deprecated, being replaced by PySO
 
 # -- DSO Load Estimation ------------------------------------------------------
@@ -174,6 +175,7 @@ from .supply_curve import SupplyCurve
 __all__ = [
     "MarketObject",
     "MarketCommunicationInterface",
+    "MarketOperator",
     "LegacyMarketOperator",
     "DSOLoadEstimationEngine",
     "SupplyCurve",

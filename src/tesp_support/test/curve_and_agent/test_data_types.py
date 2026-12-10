@@ -10,7 +10,9 @@ types, and equality semantics. Every test should pass immediately.
 import copy
 from dataclasses import replace
 
+import pytest
 from tesp_support.curve_and_agent.data_types import (
+    add_curves,
     AdvisoryRecord,
     BatteryState,
     BidCurve,
@@ -175,6 +177,38 @@ class TestBidCurve:
     def test_construct_with_points(self, simple_downward_bid):
         assert len(simple_downward_bid.points) == 4
         assert simple_downward_bid.market_id == "RT_1000"
+
+
+class TestCurveMath:
+    """BidCurve.quantity_at and add_curves. Curve: 100 kW at $0.20, 400 kW at $0.05."""
+
+    CURVE = BidCurve([BidPoint(0.20, 100.0), BidPoint(0.05, 400.0)])
+
+    def test_quantity_at_points_and_between(self):
+        assert self.CURVE.quantity_at(0.20) == 100.0
+        assert self.CURVE.quantity_at(0.05) == 400.0
+        assert self.CURVE.quantity_at(0.125) == 250.0  # halfway in price, halfway in quantity
+
+    def test_quantity_flat_outside_the_curve(self):
+        assert self.CURVE.quantity_at(1.00) == 100.0
+        assert self.CURVE.quantity_at(0.00) == 400.0
+        assert BidCurve().quantity_at(0.10) == 0.0
+
+    def test_add_curves_sums_at_every_price(self):
+        other = BidCurve([BidPoint(0.10, 50.0), BidPoint(0.02, 70.0)])
+        total = add_curves([self.CURVE, other], base_kw=30.0)
+        assert [p.price for p in total.points] == [0.20, 0.10, 0.05, 0.02]
+        for price in (0.30, 0.20, 0.15, 0.10, 0.07, 0.05, 0.03, 0.02, 0.0):
+            expected = 30.0 + self.CURVE.quantity_at(price) + other.quantity_at(price)
+            assert total.quantity_at(price) == pytest.approx(expected)
+
+    def test_add_no_curves_gives_base_load(self):
+        assert add_curves([], base_kw=30.0).quantity_at(0.10) == 30.0
+
+    def test_scaled_multiplies_quantities_not_prices(self):
+        scaled = self.CURVE.scaled(3)
+        assert [(p.price, p.quantity) for p in scaled.points] == [(0.20, 300.0), (0.05, 1200.0)]
+        assert self.CURVE.points[0].quantity == 100.0  # the original is unchanged
 
 
 class TestClearingResult:

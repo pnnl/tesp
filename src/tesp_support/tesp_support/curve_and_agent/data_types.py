@@ -4,7 +4,7 @@
 #          These are plain data containers (dataclasses) with no business logic.
 # ============================================================================
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -237,6 +237,43 @@ class BidCurve:  # TODO: any reason to not use a more generic Curve class for al
     market_id: str = ""
     interval_id: str = ""
     timestamp: float = 0.0
+
+    def quantity_at(self, price: float) -> float:
+        """Quantity (kW) this curve asks for at ``price`` ($/kWh).
+
+        Interpolates linearly between points. Above the highest price the
+        first point's quantity applies; below the lowest, the last point's.
+        """
+        pts = self.points
+        if not pts:
+            return 0.0
+        if price >= pts[0].price:
+            return pts[0].quantity
+        for hi, lo in zip(pts, pts[1:]):
+            if price >= lo.price:
+                f = (hi.price - price) / (hi.price - lo.price)
+                return hi.quantity + f * (lo.quantity - hi.quantity)
+        return pts[-1].quantity
+
+    def scaled(self, factor: float) -> "BidCurve":
+        """The same curve with every quantity multiplied by ``factor``."""
+        return BidCurve([BidPoint(pt.price, factor * pt.quantity) for pt in self.points])
+
+
+def add_curves(curves: Iterable[BidCurve], base_kw: float = 0.0) -> BidCurve:
+    """Add demand curves together: at each price, the sum of their quantities.
+
+    Args:
+        curves: The curves to add.
+        base_kw: Price-insensitive load (kW) added at every price.
+
+    Returns:
+        One curve with a point at every price that appears in any input
+        curve, highest price first.
+    """
+    curves = list(curves)
+    prices = sorted({pt.price for c in curves for pt in c.points}, reverse=True) or [0.0]
+    return BidCurve([BidPoint(p, base_kw + sum(c.quantity_at(p) for c in curves)) for p in prices])
 
 
 @dataclass

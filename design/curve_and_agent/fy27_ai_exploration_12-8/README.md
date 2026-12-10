@@ -130,6 +130,75 @@ Full write-up: [`pyso_offload.md`](pyso_offload.md). It is based on reading the 
 
 ---
 
+## Plans (2026-12-09)
+
+**Chosen: plan 13–14 (no proxies).** Plan 13 is built: `curve_and_agent/tso.py`, `curve_and_agent/dso.py`, and the runner loop in `examples/capabilities/curve_and_agent/example_rt_market.py`. Plan 14 (HELICS federates) is not built yet. Plans 11–12 were not chosen and are kept for comparison.
+
+Since the snapshot above, the TSO has been rebuilt on PySO (`curve_and_agent/tso.py`, `markets/market_operator.py`), so diagrams 01, 02, 04 and 10 are out of date about the TSO.
+
+## 11. DSO plan (not chosen): what happens every 5 minutes
+![](png/11_dso_plan.png)
+
+- The TSO asks each DSO for its bid, and the DSO asks each of its agents. Results come back down the same way.
+- A DSO and an agent have the same two methods: `bid(start)` and `on_cleared(result)`. These names are proposed.
+- Each agent has a weight (how many devices it stands for), and the DSO adds an inflexible load (a number, or a function of time).
+- The DSO stops storing bids. Connecting `curve_and_agent`'s real `DeviceAgent` comes later, through a small adapter.
+
+## 12. Later, with HELICS (not chosen): the classes stay the same
+![](png/12_dso_plan_with_helics.png)
+
+- Each federate holds a TSO or a DSO. A proxy with the same two methods publishes and subscribes instead of calling Python.
+- HELICS keeps the last published value, so "the latest bid counts" comes for free.
+- Messages take a time step, so the TSO will need to clear a little before each interval. That's a setting, added later.
+
+## 13. Chosen DSO plan, no proxies: the classes only take and give data (built)
+![](png/13_dso_plan_no_proxies.png)
+
+- No class holds or calls another. The TSO and DSO each keep the latest bid they were given (`submit_bid`), and they hand back results as data.
+- One runner loop carries curves up and results down. It has to do things in the right order.
+- Method names: `submit_bid` comes from `AbstractMarketOperator`. No abstract class had a matching method for "give your curve" or "take your result": `AbstractDeviceAgent.formulate_bid` needs a market object, flexibility and a preference curve, and `AbstractMarketCommunication.receive_clear` is a pull. So these are new: `bid(t)` and `on_cleared(result)`.
+- Each agent's bid carries a weight (how many devices it stands for). The DSO multiplies the curve by it for the TSO, but each agent's share is for one device. This matches `agent_redesign`'s market operator.
+- The inflexible load is a function of time, `inflexible_kw(t)` in kW.
+
+## 14. Chosen plan, later with HELICS: each federate's loop carries the data (not built yet)
+![](png/14_dso_plan_no_proxies_with_helics.png)
+
+- The one runner loop splits into three federate loops. No proxy classes are needed.
+- Each federate is a small subclass of CST's `Federate` class ([pnnl/cst](https://github.com/pnnl/cst)). CST's loop already asks HELICS for time, reads every input, publishes, and logs what was published. We write only `update_internal_model()`, which hands data to our class and back.
+- A DSO federate could hold its agents in the same process, instead of one federate per agent. That keeps the process count down for a year-long run.
+
+### CST: what we checked (2026-12-09)
+
+- **Ran it:** CST's two-federate test example (`run/python/test_federation`), with storage switched to JSON for config and CSV for data. It needed no Docker, MongoDB or Postgres. One simulated hour ran to the end and wrote one CSV file per data type per federate. The `real_time` column is the scenario's calendar time (start + simulation time), not the wall clock.
+- **How it was run:** in a separate environment (`/tmp/cst_try`), because CST pins `pandas~=2.3.1` and TESP pins `pandas~=3.0.5`. That clash must be settled before CST can go into the pixi environment. HELICS (`~=3.6.1`) already matches.
+- **Watch for:**
+  - The pixi shell sets `PYHELICS_INSTALL` and `LD_LIBRARY_PATH`. They made the scratch environment load the wrong HELICS library, so they had to be unset.
+  - CST's defaults are MongoDB and Postgres. Pass `use_meta_db="json"` and `use_data_db="csv"` for local runs.
+  - CST doesn't write Parquet, which the FY27 plan asks for.
+  - `Federate.__init__` ignores its `debug` argument (`federate.py:107` sets it to `True`).
+
+## Plan 11–12 or plan 13–14?
+
+| | 11–12: the TSO asks, then proxies | 13–14: no proxies (**chosen**) |
+|---|---|---|
+| Who moves the data | The classes call each other (TSO → DSO → agents) | A loop outside the classes (one runner now, federate loops later) |
+| Does a class know the others? | The TSO holds DSOs, and the DSO holds agents | No |
+| Runner code now | Very short; the order is built in | Longer, and it must get the order right |
+| Adding HELICS | Federate loops **plus** proxy classes | Federate loops only |
+| Does the DSO store bids? | No; it asks at clearing time | Yes; the latest bid counts |
+| Fits CST's `Federate` loop | Yes, but the proxies sit on top of it | Yes, directly |
+
+## Open issues (TSO and DSO)
+
+1. **The agents' shares may not add up to what the TSO gave the DSO.** The TSO turns each DSO curve into blocks, each priced at the middle of its segment. When a block is only partly accepted, it sets the price, and the TSO can give the DSO any amount inside that block. Each agent reads its own quantity off its curve at that price, which lands in the middle of the segment.
+   - Example (`test_tso.py`, `test_price_reaches_every_agent`): the agent asks for 100 kW at $0.20 rising to 600 kW at $0.05. The price is $0.125. The TSO gives the DSO 400 kW, but the agent's curve says 350 kW.
+   - For now the price is the signal and the quantity is for information. Not decided.
+   - Options: the DSO scales the shares so they add up to the TSO's quantity; or more, smaller blocks per curve, which shrink the gap but make the model bigger; or accept it.
+2. **Warm-up.** The case's generators start in a fixed state (GEN1 at 220 MW, the others off), and ramp limits apply from the first interval. If demand starts well below that, the first prices are −$1000/MWh until GEN1 ramps down. The fix is to set the starting state to match the load, or to run some warm-up intervals.
+3. **Speed.** Each 5-minute clearing takes about 1 s, because PySO's pricing step makes Egret rebuild its model every interval. This is a PySO issue; we'll look at it later.
+
+---
+
 ## Reference tables (in this folder)
 
 - [`pyso_offload.md`](pyso_offload.md) is the PySO job-by-job table, a suggested order, and questions for the PySO developers.
