@@ -39,9 +39,9 @@ Concrete subclasses implement device-specific physics:
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List
 
-from abstractions.device_state import AbstractDeviceState
-from data_types import DeviceCommand, FlexibilityEnvelope
-from enums_and_constants import DeviceType
+from .device_state import AbstractDeviceState
+from ..data_types import DeviceCommand, FlexibilityEnvelope
+from ..enums_and_constants import DeviceType
 
 class AbstractDeviceModel(ABC):
     """Abstract base for the agent's internal physics model of a device.
@@ -108,7 +108,6 @@ class AbstractDeviceModel(ABC):
 
     # -- F8: Control Translation ---------------------------------------------
 
-    @abstractmethod
     def translate_power_to_command(
         self,
         target_power: float,
@@ -116,6 +115,10 @@ class AbstractDeviceModel(ABC):
         interval_duration: float,
     ) -> DeviceCommand:
         """Convert a target power level to a device-specific control command.
+
+        Planned, not built yet: no concrete class has this method, so it is not
+        abstract (classes without it can still be created) and raises
+        ``NotImplementedError``.
 
         This is the inverse of the flexibility model: given that we want
         the device to consume (or produce) ``target_power`` kW over the
@@ -133,4 +136,4 @@ class AbstractDeviceModel(ABC):
             ``DeviceCommand`` ready to be sent to the simulator via
             ``AbstractSimulatorInterface.write_device_command()``.
         """
-        ...
+        raise NotImplementedError("Planned, not built yet.")

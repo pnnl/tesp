@@ -53,21 +53,21 @@ The package is organized by architectural role:
     device_agent.py           Top-level agent orchestrator.
 """
 
-from abstractions.device_state import AbstractDeviceState
-from abstractions.simulator_interface import AbstractSimulatorInterface
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.preference_curve import AbstractPreferenceCurve
-from abstractions.penalty_model import AbstractPenaltyModel
-from abstractions.flexibility_ledger import AbstractFlexibilityLedger
-from abstractions.market_communication import AbstractMarketCommunication
-from abstractions.dispatch_optimizer import (
+from .device_state import AbstractDeviceState
+from .simulator_interface import AbstractSimulatorInterface
+from .device_model import AbstractDeviceModel
+from .preference_curve import AbstractPreferenceCurve
+from .penalty_model import AbstractPenaltyModel
+from .flexibility_ledger import AbstractFlexibilityLedger
+from .market_communication import AbstractMarketCommunication
+from .dispatch_optimizer import (
     AbstractDispatchOptimizer,
     AbstractDeliveryValueCalculator,
 )
-from abstractions.command_arbiter import AbstractCommandArbiter
-from abstractions.planning_optimizer import AbstractPlanningOptimizer
-from abstractions.price_forecast_service import AbstractPriceForecastService
-from abstractions.data_streams import (
+from .command_arbiter import AbstractCommandArbiter
+from .planning_optimizer import AbstractPlanningOptimizer
+from .price_forecast_service import AbstractPriceForecastService
+from .data_streams import (
     AbstractForecast,
     AbstractContinuousForecast,
     AbstractEventForecast,
@@ -75,12 +75,12 @@ from abstractions.data_streams import (
     AbstractConstraintStream,
     AbstractDataStreamManager,
 )
-from abstractions.market_object import AbstractMarketObject
-from abstractions.market_operator import (
+from .market_object import AbstractMarketObject
+from .market_operator import (
     AbstractMarketOperator,
     AbstractDSOLoadEstimationEngine,
 )
-from abstractions.device_agent import AbstractDeviceAgent
+from .device_agent import AbstractDeviceAgent
 
 __all__ = [
     "AbstractDeviceState",

@@ -13,7 +13,7 @@ from tesp_support.curve_and_agent.data_types import (
     DeliveryEconomics,
     DispatchSolution,
 )
-from tesp_support.tesp_support.curve_and_agent.economics.dispatch_optimizer import (
+from tesp_support.curve_and_agent.economics.dispatch_optimizer import (
     DeliveryValueCalculator,
     DispatchOptimizer,
 )
@@ -22,7 +22,7 @@ from tesp_support.curve_and_agent.enums_and_constants import (
     PenaltyStructureType,
     ProductType,
 )
-from tesp_support.tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
+from tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
 
 # ===================================================================
 # Fixtures
@@ -208,7 +208,7 @@ class TestDeliveryValueCalculator:
         Price=$0.12/kWh, committed=5 kW, interval=300s (5 min=1/12 hr).
         Revenue = 0.12 x 5 x (300/3600) = $0.05.
         """
-        from tesp_support.curve_and_agent.penalty_model import PenaltyModel
+        from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
         pen = PenaltyModel(
             market_type=ProductType.ENERGY_BASE,
@@ -234,7 +234,7 @@ class TestDeliveryValueCalculator:
         Revenue for regulation is capacity-based, but the calculator
         should still produce a valid DeliveryEconomics.
         """
-        from tesp_support.curve_and_agent.penalty_model import PenaltyModel
+        from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
         pen = PenaltyModel(
             market_type=ProductType.REGULATION_UP,
@@ -259,7 +259,7 @@ class TestDeliveryValueCalculator:
         Degradation cost reduces net value: the calculator should
         account for it in the marginal_value_full or net_value_fn.
         """
-        from tesp_support.curve_and_agent.penalty_model import PenaltyModel
+        from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
         pen = PenaltyModel(
             market_type=ProductType.ENERGY_BASE,

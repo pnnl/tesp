@@ -214,13 +214,12 @@ Key methods:
     get_uncertainty_at()  — Full distributional info (from AbstractForecast).
 """
 
-from typing import Dict, List, Optional
 
-from abstractions.data_streams import (
+from ..abstractions.data_streams import (
     AbstractContinuousForecast,
-    AbstractUncertaintyModel,
 )
-from data_types import ContinuousDataPoint, UncertaintyEnvelope
+from ..data_types import ContinuousDataPoint
+from .uncertainty_models import UncertaintyModel
 
 class ContinuousForecast(AbstractContinuousForecast):
     """Forecast of a continuously-varying quantity (temperature, price, etc.).

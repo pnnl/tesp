@@ -52,8 +52,8 @@ commitments, reducing the double-counting in subsequent rounds.
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, Tuple
 
-from data_types import BidCurve, ClearingResult
-from enums_and_constants import MarketType
+from ..data_types import BidCurve, ClearingResult
+from ..enums_and_constants import MarketType
 
 class AbstractMarketOperator(ABC):
     """Abstract base for the entity that clears the retail market.

@@ -73,14 +73,14 @@ physical variables) and a valid ``AbstractDeviceState`` (with the generic
 can rely on).
 """
 
-from abstractions.device_state import AbstractDeviceState
-from data_types import (
+from ..abstractions.device_state import AbstractDeviceState
+from ..data_types import (
     BatteryState,
     EVChargerState,
     HVACState,
     WaterHeaterState,
 )
-from enums_and_constants import DeviceType
+from ..enums_and_constants import DeviceType
 
 
 class ConcreteHVACState(HVACState, AbstractDeviceState):

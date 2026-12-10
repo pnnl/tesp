@@ -97,16 +97,11 @@ Key methods:
     power_to_setpoint()           — Inverse mapping: power → tank setpoint.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
 
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.device_state import AbstractDeviceState
-from data_types import (
-    DeviceCommand,
-    FlexibilityEnvelope,
-    QuantilePoint,
-)
-from enums_and_constants import DeviceType
+import math
+
+from ..data_types import ContinuousDataPoint, FlexibilityEnvelope, QuantilePoint, WaterHeaterState
+from .hvac_model import _KW_TO_BTU_HR, _WATER_LB_PER_GAL
 
 class WaterHeaterModel:
     """Simplified thermal model of a stratified electric water heater.

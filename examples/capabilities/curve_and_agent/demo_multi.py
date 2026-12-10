@@ -38,12 +38,14 @@ from tesp_support.curve_and_agent.data_types import (
     MarketTimingParams,
     PerformanceEntry,
 )
-from tesp_support.curve_and_agent.gridlabd_interface import GridLABDInterface
-from tesp_support.curve_and_agent.data_streams import DataStreamManager
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.forecasting import DataStreamManager
 from tesp_support.curve_and_agent.device_agent import DeviceAgent
-from tesp_support.curve_and_agent.market_agent import MarketCommunicationInterface
-from tesp_support.curve_and_agent.market_operator import MarketOperator, SupplyCurve, DSOLoadEstimationEngine
-from tesp_support.curve_and_agent.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
 # ── formatting helpers ────────────────────────────────────────────────
 
@@ -140,7 +142,7 @@ def main():
 
     # ── Market Operator ───────────────────────────────────────────────
     rt_timing = MarketTimingParams()  # defaults: 5-min RT
-    mo = MarketOperator(
+    mo = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol="fixed_count",

@@ -226,32 +226,34 @@ Plus two management components:
 """
 
 # -- Uncertainty Models -------------------------------------------------------
-from forecasting.uncertainty_models import (
+from .uncertainty_models import (
+    UncertaintyModel,
     EmpiricalUncertaintyModel,
     PowerLawUncertaintyModel,
     SaturatingExpUncertaintyModel,
 )
 
 # -- Continuous Forecasts -----------------------------------------------------
-from forecasting.continuous_forecast import ContinuousForecast
+from .continuous_forecast import ContinuousForecast
 
 # -- Event Forecasts ----------------------------------------------------------
-from forecasting.event_forecast import EventForecast
+from .event_forecast import EventForecast
 
 # -- Constraints --------------------------------------------------------------
-from forecasting.constraint_stream import ConstraintStream
+from .constraint_stream import ConstraintStream
 
 # -- Data Stream Manager ------------------------------------------------------
-from forecasting.data_stream_manager import DataStreamManager
+from .data_stream_manager import DataStreamManager
 
 # -- Price Forecast Service ---------------------------------------------------
-from forecasting.price_forecast_service import (
+from .price_forecast_service import (
     PriceForecast,
     PriceForecastService,
 )
 
 __all__ = [
     # Uncertainty models
+    "UncertaintyModel",
     "SaturatingExpUncertaintyModel",
     "PowerLawUncertaintyModel",
     "EmpiricalUncertaintyModel",

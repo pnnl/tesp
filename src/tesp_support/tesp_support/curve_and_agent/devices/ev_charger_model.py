@@ -113,15 +113,8 @@ Key methods:
     power_to_command()            — Apply BMS taper and EVSE limits.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
 
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.device_state import AbstractDeviceState
-from data_types import (
-    DeviceCommand,
-    FlexibilityEnvelope,
-)
-from enums_and_constants import DeviceType
+from ..data_types import EVChargerState, FlexibilityEnvelope
 
 class EVChargerModel:
     """Model of EV charging behavior including SOC-dependent taper.

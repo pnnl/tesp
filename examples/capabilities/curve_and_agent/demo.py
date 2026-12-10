@@ -36,14 +36,16 @@ from tesp_support.curve_and_agent.data_types import (
     PerformanceEntry,
     SettlementRecord,
 )
-from tesp_support.curve_and_agent.gridlabd_interface import GridLABDInterface
-from tesp_support.curve_and_agent.data_streams import DataStreamManager
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.forecasting import DataStreamManager
 from tesp_support.curve_and_agent.device_agent import DeviceAgent
-from tesp_support.curve_and_agent.market_agent import MarketCommunicationInterface
-from tesp_support.curve_and_agent.market_operator import MarketOperator, SupplyCurve, DSOLoadEstimationEngine
-from tesp_support.curve_and_agent.penalty_model import PenaltyModel
-from tesp_support.curve_and_agent.preference_curve import PreferenceCurve
-from tesp_support.curve_and_agent.market_object import MarketObject
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
+from tesp_support.curve_and_agent.markets.market_object import MarketObject
 
 
 # ── helpers ────────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ class MockConnection:
 class MockTransport:
     """Bridges MarketCommunicationInterface calls to a MarketOperator."""
 
-    def __init__(self, market_operator: MarketOperator):
+    def __init__(self, market_operator: LegacyMarketOperator):
         self._mo = market_operator
         self._results: dict = {}  # market_id -> ClearingResult
 
@@ -163,7 +165,7 @@ def main():
         t_delivery_end=300.0,
         t_reconcile_end=600.0,
     )
-    mo = MarketOperator(
+    mo = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol="fixed_count",

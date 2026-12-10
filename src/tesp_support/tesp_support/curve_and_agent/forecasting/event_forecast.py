@@ -274,14 +274,11 @@ Key methods:
                                              (from AbstractForecast).
 """
 
-from typing import Any, Dict, List, Optional, Tuple
 
-from abstractions.data_streams import AbstractEventForecast
-from data_types import EventDefinition, QuantilePoint, UncertaintyEnvelope
+from ..abstractions.data_streams import AbstractEventForecast
+from ..data_types import EventDefinition, QuantilePoint
 
 
-from tesp_support.tesp_support.curve_and_agent.abstractions.data_streams import AbstractEventForecast
-from tesp_support.tesp_support.curve_and_agent.data_streams import EventDefinition, QuantilePoint
 
 
 class EventForecast(AbstractEventForecast):

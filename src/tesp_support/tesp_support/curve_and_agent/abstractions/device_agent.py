@@ -65,14 +65,14 @@ interface.
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional
 
-from abstractions.data_streams import AbstractDataStreamManager
-from abstractions.device_state import AbstractDeviceState
-from abstractions.market_communication import AbstractMarketCommunication
-from abstractions.market_object import AbstractMarketObject
-from abstractions.penalty_model import AbstractPenaltyModel
-from abstractions.preference_curve import AbstractPreferenceCurve
-from abstractions.simulator_interface import AbstractSimulatorInterface
-from data_types import (
+from .data_streams import AbstractDataStreamManager
+from .device_state import AbstractDeviceState
+from .market_communication import AbstractMarketCommunication
+from .market_object import AbstractMarketObject
+from .penalty_model import AbstractPenaltyModel
+from .preference_curve import AbstractPreferenceCurve
+from .simulator_interface import AbstractSimulatorInterface
+from ..data_types import (
     BidCurve,
     DeviceCommand,
     FlexibilityEnvelope,
@@ -80,7 +80,7 @@ from data_types import (
     MarketTimingParams,
     SettlementRecord,
 )
-from enums_and_constants import DeviceType, MarketType, OperatingMode
+from ..enums_and_constants import DeviceType, MarketType, OperatingMode
 
 class AbstractDeviceAgent(ABC):
     """Abstract base for the top-level device agent.

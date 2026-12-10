@@ -1,23 +1,39 @@
 # ============================================================================
-# FILE: market_operator.py
-# PURPOSE: Stub for the Distribution System Operator's Market Operator (MO).
+# FILE: legacy_market_operator.py
+# PURPOSE: DEPRECATED. The original in-house retail market operator, kept so
+#          the curve_and_agent demos and their tests still run.
 #          Receives bids from device agents and the DSO inflexible load bid,
-#          clears the retail market, and propagates cleared prices back to
-#          all participants.
+#          clears the retail market against a SupplyCurve, and propagates
+#          cleared prices back to all participants.
+#
+#          Being replaced by PySO: for new work, use markets/market_operator.py
+#          (MarketOperator, which clears with PySO and Egret) through tso.py
+#          and dso.py. Don't build on this class.
 #
 # EXTERNAL DEPENDENCIES:
 #     - Supply curve: from DSO's wholesale procurement.
 #     - Inflexible load bid: from DSO's load estimation engine.
 #     - Agent bids: from device agents via communication interfaces.
 # ============================================================================
+"""DEPRECATED in-house retail market operator, being replaced by PySO.
 
-from ..data_types import BidCurve, BidPoint, ClearingResult, MarketTimingParams
+Kept only so the ``curve_and_agent`` demos (``examples/capabilities/curve_and_agent``)
+and their tests keep working. New code should use
+``markets.market_operator.MarketOperator``, which clears with PySO and Egret,
+through ``tso.TSO`` and ``dso.DSO``.
+"""
+
+from ..data_types import BidCurve, BidPoint, ClearingResult, DSOInflexibleLoadBid, MarketTimingParams
 from ..enums_and_constants import IterationType, MarketType
+from .supply_curve import SupplyCurve
 
 
+class LegacyMarketOperator:
+    """DEPRECATED: the DSO's Market Operator that clears the retail energy market.
 
-class MarketOperator:
-    """The DSO's Market Operator that clears the retail energy market.
+    Being replaced by PySO. Use ``markets.market_operator.MarketOperator``
+    (through ``tso.TSO`` and ``dso.DSO``) for new work; this class stays only
+    for the existing demos and tests.
 
     Receives bids from device agents and the DSO inflexible load bid,
     aggregates demand, intersects with the supply curve, and propagates
@@ -351,5 +367,5 @@ class MarketOperator:
         """
         if current_time < self._timing_params.t_clear:
             return None
-        result = self.clear_market()  # TODO: find way to return clearing result as well
-        return result, self.propagate_results()
+        self.clear_market()  # the overall result is clear_market()'s return value
+        return self.propagate_results()

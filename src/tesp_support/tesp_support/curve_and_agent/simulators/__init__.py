@@ -116,7 +116,7 @@ tools, hardware-in-the-loop testbeds, or lightweight analytical models
 for unit testing, all without modifying any other part of the framework.
 """
 
-from simulators.gridlabd_interface import GridLABDInterface
+from .gridlabd_interface import GridLABDInterface
 
 __all__ = [
     "GridLABDInterface",

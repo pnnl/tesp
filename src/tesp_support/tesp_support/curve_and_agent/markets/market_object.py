@@ -6,7 +6,7 @@
 
 from typing import Any
 
-from tesp_support.tesp_support.curve_and_agent.abstractions.abstract_bases import AbstractMarketObject
+from ..abstractions.market_object import AbstractMarketObject
 
 from ..data_types import (
     AdvisoryRecord,

@@ -26,7 +26,7 @@ from tesp_support.curve_and_agent.data_types import (
     SettlementRecord,
 )
 from tesp_support.curve_and_agent.enums_and_constants import IterationType, MarketType
-from tesp_support.curve_and_agent.market_agent import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
 
 # ===================================================================
 # Fixtures

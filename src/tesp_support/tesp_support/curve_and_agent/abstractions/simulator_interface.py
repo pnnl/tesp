@@ -36,9 +36,9 @@ flow through this interface.
 from abc import ABC, abstractmethod
 from typing import Any
 
-from abstractions.device_state import AbstractDeviceState
-from data_types import DeviceCommand
-from enums_and_constants import DeviceType
+from .device_state import AbstractDeviceState
+from ..data_types import DeviceCommand
+from ..enums_and_constants import DeviceType
 
 class AbstractSimulatorInterface(ABC):
     """Abstract base for the boundary between the agent and the physics
@@ -76,9 +76,12 @@ class AbstractSimulatorInterface(ABC):
 
     # -- F1: State Observation -----------------------------------------------
 
-    @abstractmethod
     def read_device_state(self) -> AbstractDeviceState:
         """Read the current physical state of the device from the simulator.
+
+        Planned, not built yet: no concrete class has this method, so it is not
+        abstract (classes without it can still be created) and raises
+        ``NotImplementedError``.
 
         This is the **only** read path into the simulator.  All downstream
         agent functions receive device state through the return value of
@@ -88,13 +91,16 @@ class AbstractSimulatorInterface(ABC):
             A concrete ``AbstractDeviceState`` subclass populated from
             the simulator's current object properties.
         """
-        ...
+        raise NotImplementedError("Planned, not built yet.")
         
     # -- F9: Control Actuation -----------------------------------------------
 
-    @abstractmethod
     def write_device_command(self, command: DeviceCommand) -> bool:
         """Write a control command to the device in the simulator.
+
+        Planned, not built yet: no concrete class has this method, so it is not
+        abstract (classes without it can still be created) and raises
+        ``NotImplementedError``.
 
         This is the **only** write path into the simulator.  Only the
         ``CommandArbiter`` should call this method; no individual market
@@ -108,7 +114,7 @@ class AbstractSimulatorInterface(ABC):
         Returns:
             ``True`` if the write was acknowledged by the simulator.
         """
-        ...
+        raise NotImplementedError("Planned, not built yet.")
 
     # -- Time ----------------------------------------------------------------
 

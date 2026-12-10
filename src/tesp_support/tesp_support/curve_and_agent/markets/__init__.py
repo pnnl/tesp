@@ -157,24 +157,24 @@ The market clearing process:
 """
 
 # -- Market State Machine ----------------------------------------------------
-from markets.market_object import MarketObject
+from .market_object import MarketObject
 
 # -- Agent ↔ MO Communication ------------------------------------------------
-from markets.market_communication import MarketCommunicationInterface
+from .market_communications import MarketCommunicationInterface
 
 # -- Market Operator ----------------------------------------------------------
-from markets.market_operator import MarketOperator
+from .legacy_market_operator import LegacyMarketOperator  # deprecated, being replaced by PySO
 
 # -- DSO Load Estimation ------------------------------------------------------
-from markets.dso_load_engine import DSOLoadEstimationEngine
+from .dso_load_engine import DSOLoadEstimationEngine
 
 # -- Supply Curve -------------------------------------------------------------
-from markets.supply_curve import SupplyCurve
+from .supply_curve import SupplyCurve
 
 __all__ = [
     "MarketObject",
     "MarketCommunicationInterface",
-    "MarketOperator",
+    "LegacyMarketOperator",
     "DSOLoadEstimationEngine",
     "SupplyCurve",
 ]

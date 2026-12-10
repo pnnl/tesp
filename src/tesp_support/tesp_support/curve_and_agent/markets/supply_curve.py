@@ -50,7 +50,7 @@ retail demand intersects available supply.
 
 from typing import List, Optional
 
-from data_types import BidPoint
+from ..data_types import BidPoint
 
 class SupplyCurve:
     """Supply curve representing the cost of wholesale energy procurement.

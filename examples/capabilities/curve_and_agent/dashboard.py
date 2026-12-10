@@ -13,29 +13,27 @@ Produces dashboard.html with:
 
 import sys, os, random
 
-sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "tesp_support", "curve_and_agent")
-)
-
-from enums_and_constants import (
+from tesp_support.curve_and_agent.enums_and_constants import (
     DeviceType,
     MarketType,
     OperatingMode,
     PenaltyStructureType,
 )
-from data_types import (
+from tesp_support.curve_and_agent.data_types import (
     BidCurve,
     BidPoint,
     ClearingResult,
     MarketTimingParams,
     PerformanceEntry,
 )
-from gridlabd_interface import GridLABDInterface
-from data_streams import DataStreamManager
-from device_agent import DeviceAgent
-from market_agent import MarketCommunicationInterface
-from market_operator import MarketOperator, SupplyCurve, DSOLoadEstimationEngine
-from penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.forecasting import DataStreamManager
+from tesp_support.curve_and_agent.device_agent import DeviceAgent
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -110,7 +108,7 @@ def run_simulation():
     random.seed(42)
 
     rt_timing = MarketTimingParams()
-    mo = MarketOperator(
+    mo = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol="fixed_count",

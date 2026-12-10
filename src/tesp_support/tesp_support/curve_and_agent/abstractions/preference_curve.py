@@ -36,7 +36,7 @@ formulation (F4) and the price-response evaluation (F7).
 from abc import ABC, abstractmethod
 from typing import List, Optional
 
-from data_types import BidPoint
+from ..data_types import BidPoint
 
 class AbstractPreferenceCurve(ABC):
     """Abstract base for mapping prices to desired power quantities.

@@ -37,7 +37,7 @@ use cases (bidding, planning, dispatch).
 from abc import ABC, abstractmethod
 from typing import Any, List, Optional, Tuple
 
-from enums_and_constants import MarketType, ProductType
+from ..enums_and_constants import MarketType, ProductType
 
 class AbstractFlexibilityLedger(ABC):
     """Abstract base for capacity commitment tracking.
