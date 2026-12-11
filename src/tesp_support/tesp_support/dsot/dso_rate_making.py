@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt #SA
 import datetime #SA
+from pathlib import Path  #SA
 
 # sys.path.insert(0, dirname(abspath(__file__)))
 
@@ -43,13 +44,15 @@ def read_meters(metadata, dir_path, folder_prefix, dso_num,
 
     # Load in bulk industrial loads
     case_config = load_json(dir_path, 'generate_case_config.json')
-    industrial_file = os.path.join("../" + dso_data_path, case_config['indLoad'][5].split('/')[-1])
+    # industrial_file = os.path.join("../" + dso_data_path, case_config['indLoad'][5].split('/')[-1])
+    industrial_file = os.path.join(dso_data_path, case_config['indLoad'][5].split('/')[-1]) #SA
     indust_df = load_indust_data(industrial_file, day_range)
 
     # Load in necessary data for the defined rate scenario
     if (rate_scenario in ["time-of-use", "TOU"]):
         # Load time-of-use rate parameters
-        tou_params = load_json(os.path.join("../" + dso_data_path), "time_of_use_parameters.json", False)
+        # tou_params = load_json(os.path.join("../" + dso_data_path), "time_of_use_parameters.json", False)
+        tou_params = load_json(dso_data_path, "time_of_use_parameters.json", False) #SA
 
         # Create a mapping between month number and month abbreviation
         month_num_to_abbrev = {
@@ -158,8 +161,6 @@ def read_meters(metadata, dir_path, folder_prefix, dso_num,
         meter_df[day_name] = [0] * len(meter_df)
         trans_df[day_name] = [0] * len(trans_df)
         energysum_df[day_name] = [0] * len(energysum_df)
-
-        dir_path = os.path.join(dir_path, 'mult_0.5')  # SA
 
         # Load in transactive customer Q data, real-time price data, and DA cleared price
         filename = dir_path + '/DSO_' + dso_num + '/Retail_Quantities.h5'
@@ -2502,7 +2503,7 @@ def calculate_tariff_prices(
         ) / (sf * total_consumption_rc + total_consumption_i)
     elif rate_scenario == "time-of-use":
         # Load in necessary data for the time-of-use rate
-        data_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data')
+        # data_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data') #SA
         tou_params = load_json(case_path, "time_of_use_parameters.json", False)
 
         # Determine the seasons under consideration in the time-of-use rate
@@ -3555,7 +3556,10 @@ def calculate_tariff_prices(
         # Reads the subscription rate design written by the subscription run.
         # Contains no subscription closed-form math. Demand profiles are
         # loaded independently. The Subscription folder is READ-ONLY here.
-        sub_case_path = case_path.replace("Options", "Subscription")
+        sub_case_path = str(Path(*[
+            "Subscription" if p == "Options" else p
+            for p in Path(case_path).parts
+        ])) 
         design_file = os.path.join(
             sub_case_path, "DSO_" + dso_num + "_subscription_rate_design.json"
         )
@@ -4410,7 +4414,7 @@ def DSO_rate_making(
     elif rate_scenario == "time-of-use":
         # Update the variables
         tariff["DSO_" + str(dso_num)]["flat_rate"] = prices["flat_rate"]
-        data_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data')
+        # data_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data') #SA
         tou_params = load_json(case, "time_of_use_parameters.json", False)
         for m in tou_params["DSO_" + str(dso_num)].keys():
             tou_params["DSO_" + str(dso_num)][m]["price"] = prices[
@@ -4490,11 +4494,11 @@ def DSO_rate_making(
     )
 
     # Need to save files to hdf5 format.
-    os.chdir(case)
-    cust_bill_df.to_hdf('bill_dso_' + str(dso_num) + '_data.h5', key='cust_bill_data')
-    billsum_df.to_hdf('bill_dso_' + str(dso_num) + '_data.h5', key='bill_sum_data')
-    cust_bill_df.to_csv(path_or_buf=case + '/cust_bill_dso_' + str(dso_num) + '_data.csv')
-    billsum_df.to_csv(path_or_buf=case + '/billsum_dso_' + str(dso_num) + '_data.csv')
+    bill_file = os.path.join(case, 'bill_dso_' + str(dso_num) + '_data.h5') #SA
+    cust_bill_df.to_hdf(bill_file, key='cust_bill_data') #SA
+    billsum_df.to_hdf(bill_file, key='bill_sum_data')
+    cust_bill_df.to_csv(path_or_buf=os.path.join(case, 'cust_bill_dso_' + str(dso_num) + '_data.csv'))
+    billsum_df.to_csv(path_or_buf=os.path.join(case, 'billsum_dso_' + str(dso_num) + '_data.csv'))
 
     # SA: FIXED CHARGE WRITE BACK START
     # Restore the factor-keyed base_connection_charge dicts before persisting,

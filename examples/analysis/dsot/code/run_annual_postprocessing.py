@@ -1,9 +1,10 @@
 import json
 import os
 from datetime import datetime
-from os.path import dirname, abspath, isdir
+from os.path import isdir
 import shutil
 import numpy as np
+from pathlib import Path
 
 import pandas as pd
 import matplotlib.pyplot as plt #SA
@@ -33,32 +34,72 @@ Finally, specify the directories of the cases you want to postprocess, adding
 each to the case_list below. 
 '''
 
-hayden = False
+# hayden = False
 
-if hayden:
-    flat_path = 'C:/Users/reev057/DSOT-DATA/Rates/Flat'
-    DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT'
-    TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU'
-    transactive_path = 'C:/Users/reev057/DSOT-DATA/Rates/Transactive' # DE+C case: comapre it with mult 0 subscription case (both code formulation and tariff Paramaters, results, in function "calculate_tariff_prices")
-    subscription_path = 'C:/Users/reev057/DSOT-DATA/Rates/Subscription'
-    metadata_path = 'C:/Users/reev057/PycharmProjects/TESP_Public/examples/analysis/dsot/data'
+# if hayden:
+#     flat_path = 'C:/Users/reev057/DSOT-DATA/Rates/Flat'
+#     DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT'
+#     TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU'
+#     transactive_path = 'C:/Users/reev057/DSOT-DATA/Rates/Transactive' # DE+C case: comapre it with mult 0 subscription case (both code formulation and tariff Paramaters, results, in function "calculate_tariff_prices")
+#     subscription_path = 'C:/Users/reev057/DSOT-DATA/Rates/Subscription'
+#     metadata_path = 'C:/Users/reev057/PycharmProjects/TESP_Public/examples/analysis/dsot/data'
     
-else:
-    # datapath = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data/post_processing')
-    # flat_path = os.path.join(datapath, 'Flat')
-    # DSOT_path = os.path.join(datapath, 'DSOT')
-    # TOU_path = os.path.join(datapath, 'TOU')
-    # transactive_path = os.path.join(datapath, 'rob-don')
-    # subscription_path = os.path.join(datapath, 'sub') # duplicate the 'rob-don' folder and rename to 'sub'
-    # metadata_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data')
+# else:
+#     # datapath = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data/post_processing')
+#     # flat_path = os.path.join(datapath, 'Flat')
+#     # DSOT_path = os.path.join(datapath, 'DSOT')
+#     # TOU_path = os.path.join(datapath, 'TOU')
+#     # transactive_path = os.path.join(datapath, 'rob-don')
+#     # subscription_path = os.path.join(datapath, 'sub') # duplicate the 'rob-don' folder and rename to 'sub'
+#     # metadata_path = os.path.expandvars('$TESPDIR/examples/analysis/dsot/data')
 
-    flat_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/flat-rate/post' #SA: flat
-    DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT' #SA: Dynamic DE
-    TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU' #SA: TOU
-    transactive_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Transactive/post' # Dynamic DE+C
-    subscription_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Subscription/post' # block and swing
-    metadata_path = 'C:/Rate Ananlysis Work/Sub/tesp/examples/analysis/dsot/data8/data' #SA: system config, rate designs, etc.
-    options_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Options/post' #SA1002: options
+#     flat_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/flat-rate/post' #SA: flat
+#     DSOT_path = 'C:/Users/reev057/DSOT-DATA/Rates/DSOT' #SA: Dynamic DE
+#     TOU_path = 'C:/Users/reev057/DSOT-DATA/Rates/TOU' #SA: TOU
+#     transactive_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Transactive/post' # Dynamic DE+C
+#     subscription_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Subscription/post' # block and swing
+#     metadata_path = 'C:/Rate Ananlysis Work/Sub/tesp/examples/analysis/dsot/data8/data' #SA: system config, rate designs, etc.
+#     options_path = 'C:/Rate Ananlysis Work/Sub/Rates_Scenario/Options/post' #SA1002: options
+
+
+
+# SA: PATH Configuration START--------------------------------------------------------------------------
+# All locations are derived from this file's own position on disk, so the
+# repo can be moved/cloned anywhere without editing paths.
+#
+#   <PROJECT_ROOT>/                     e.g. C:\Rate Ananlysis Work\Sub
+#     tesp/examples/analysis/dsot/code/run_annual_postprocessing.py  <- here
+#     tesp/examples/analysis/dsot/data8/data/                        <- metadata
+#     Rates_Scenario/<case>/post/                                    <- sim data
+# --------------------------------------------------------------------------
+SCRIPT_DIR   = Path(__file__).resolve().parent      # .../dsot/code
+DSOT_DIR     = SCRIPT_DIR.parent                    # .../analysis/dsot
+TESP_DIR     = SCRIPT_DIR.parents[3]                # .../Sub/tesp
+PROJECT_ROOT = SCRIPT_DIR.parents[4]                # .../Sub
+
+# Simulation output lives beside the tesp checkout, not inside it.
+# Override with an env var if your data sits on another drive.
+RATES_ROOT = Path(os.environ.get("RATES_SCENARIO_DIR",
+                                 PROJECT_ROOT / "Rates_Scenario"))
+
+# Downstream code does string concatenation (path + '/Qmax.csv'), so keep
+# these as str rather than Path objects.
+flat_path         = str(RATES_ROOT / "flat-rate"    / "post")   # Flat
+DSOT_path         = str(RATES_ROOT / "DSOT"         / "post")   # Dynamic DE
+TOU_path          = str(RATES_ROOT / "TOU"          / "post")   # TOU
+transactive_path  = str(RATES_ROOT / "Transactive"  / "post")   # Dynamic DE+C
+subscription_path = str(RATES_ROOT / "Subscription" / "post")   # block & swing
+options_path      = str(RATES_ROOT / "Options"      / "post")   # options
+
+# System config, rate designs, tariff files, DSO population metadata
+metadata_path = str(DSOT_DIR / "data8" / "data")
+
+for _label, _p in [("metadata", metadata_path),
+                   ("Rates_Scenario root", str(RATES_ROOT))]:
+    if not os.path.isdir(_p):
+        raise FileNotFoundError(f"{_label} directory not found: {_p}")
+
+# SA: PATH Configuration END--------------------------------------------------------------------------
 
 # ------------------- Select case_path to post process ------------------------
 system_case = "8_hi_system_case_config.json"
@@ -170,7 +211,7 @@ def run_annual_postprocessing(case_list: list, base_case_path: str, demand_case_
         # Number of days at the end of the simulation to be discarded
         discard_end_days = 1  
 
-        config_path = dirname(abspath(__file__))
+        config_path = str(SCRIPT_DIR) #SA
         case_config = pt.load_json(config_path, system_case)
 
         renew_forecast_file = metadata_path + "/" + case_config['genForecastHr'][5].split('/')[-1]
@@ -611,11 +652,9 @@ def one_process():
     demand_case_path = flat_path
     run_base = False
 
-    bl_mult_list = [0, 0.2, 0.6, 1.2] #[0.4, 0.8, 1.0]
-    #     mult_case_list = [
-    #     "time_varying", "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
-    #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type"]
-    mult_case_list =  ['time_varying', 'yearly_tariff_class', 'monthly_tariff_class', 'seasonal_tariff_class', 'monthly_tariff_class_building_type', 'seasonal_tariff_class_building_type', 'yearly_tariff_class_building_type']
+    bl_mult_list = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2] #[0.4, 0.8, 1.0]
+    mult_case_list = ["time_varying", "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class", "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type"]
+   
     fixed_charge_factor_list = [0] #[0, 0.5, 1.0]
 
     # Only subscription and options depend on the baseline multiplier and the
@@ -656,9 +695,9 @@ def one_process():
             # it up front so a missing artifact fails immediately instead of
             # after all the upstream metrics have been recomputed.
             if case == options_path:
-                needed = os.path.join(
-                    output_case_path.replace("Options", "Subscription"),
-                    "DSO_1_subscription_rate_design.json")
+                rel = Path(output_case_path).relative_to(options_path)
+                needed = str(Path(subscription_path) / rel /
+                             "DSO_1_subscription_rate_design.json")
                 if not os.path.isfile(needed):
                     print(f"SKIP [{folder}]: subscription rate design not "
                           f"found\n  {needed}\n  Run the subscription case "
@@ -706,121 +745,7 @@ def one_process():
         for folder in succeeded:
             print(f"   OK    {folder}")
     print(f"{'='*80}")
-    
-# def one_process():
-#     case = flat_path #options_path  #subscription_path #options_path 
-#     base_case_path = flat_path
-#     demand_case_path = flat_path
-#     run_base = False
 
-#     bl_mult_list = [1.0]
-#     mult_case_list = ['yearly_tariff_class']
-#     fixed_charge_factor_list = [0.0] #[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] 
-
-    
-#     # STEP 2: Loop through scenarios
-#     for mult_case in mult_case_list:
-#         for bl_mult in bl_mult_list:
-#             for factor in fixed_charge_factor_list:
-#                 plt.close('all')
-#                 calculate_and_store_fixed_charges(metadata_path, fixed_charge_factor_list, rate_scenario="subscription")
-                
-#                 output_case_path = os.path.join(
-#                     case, 
-#                     f"mult{bl_mult}_{mult_case}_fixed{factor}"
-#                 )
-#                 os.makedirs(output_case_path, exist_ok=True)
-                
-#                 print(f"\n{'='*80}")
-#                 print(f"Running: mult={bl_mult}, case={mult_case}, fixed_charge_factor={factor}")
-#                 print(f"{'='*80}\n")
-                
-#                 try:
-#                     run_annual_postprocessing(
-#                         case_list=[case],
-#                         base_case_path=flat_path,
-#                         demand_case_path=flat_path,
-#                         run_base=run_base,
-#                         bl_mult=bl_mult,
-#                         input_case_path=subscription_path,
-#                         output_case_path=output_case_path,
-#                         mult_case=mult_case,
-#                         fixed_charge_factor=factor,  
-#                     )
-#                 except Exception as e:
-#                     print(f"ERROR: {str(e)}")
-    
-#     print("\n✓ All scenarios complete.")
-
-
-
-# def one_process():
-#     # Select case to post-process
-#     case = subscription_path #flat_path
-
-#     base_case_path = flat_path
-#     demand_case_path = flat_path
-#     run_base = False
-
-#     # case_list = []
-#     # case_list.append(str(case))
-#     # run_annual_postprocessing(case_list, base_case_path, demand_case_path, run_base)
-
-#     #SA-521 START
-#     # bl_mult_list = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2] 
-#     bl_mult_list = [0.6]
-
-#     mult_case_list = ['time_varying', 'monthly_tariff_class'] 
-
-#     # mult_case_list = ['time_varying', 'hourly_tariff_class', 'hourly_tariff_class_building_type'] #, 'seasonal_tariff_class_building_type', 'yearly_tariff_class_building_type']
-
-#     # mult_case_list = ['monthly_tariff_class', 'seasonal_tariff_class',
-#     #                    'yearly_tariff_class', 
-#     #                    'monthly_tariff_class_building_type', 
-#     #                    'seasonal_tariff_class_building_type', 
-#     #                    'yearly_tariff_class_building_type', 'monthly_weekday_weekend_tariff_class', 'monthly_weekday_weekend_tariff_class_building_type',
-#     #                     'seasonal_weekday_weekend_tariff_class', 'seasonal_weekday_weekend_tariff_class_building_type',
-#     #                         'yearly_weekday_weekend_tariff_class', 'yearly_weekday_weekend_tariff_class_building_type' ] 
-
-
-# #     mult_case_list = [
-# #     "time_varying", "hourly_tariff_class", "hourly_tariff_class_building_type",
-# #     "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
-# #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type",
-# #     "monthly_weekday_weekend_tariff_class", "seasonal_weekday_weekend_tariff_class", "yearly_weekday_weekend_tariff_class",
-# #     "monthly_weekday_weekend_tariff_class_building_type", "seasonal_weekday_weekend_tariff_class_building_type", "yearly_weekday_weekend_tariff_class_building_type"  
-# # ]
-
-#     # mult_case_list = [
-#     #     # "time_varying", "hourly_tariff_class", "hourly_tariff_class_building_type",
-#     #     "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class",
-#     #     "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type",
-#     #     "monthly_weekday_weekend_tariff_class", "seasonal_weekday_weekend_tariff_class", "yearly_weekday_weekend_tariff_class",
-#     #     "monthly_weekday_weekend_tariff_class_building_type", "seasonal_weekday_weekend_tariff_class_building_type", "yearly_weekday_weekend_tariff_class_building_type"  
-#     # ]
-    
-#     for mult_case in mult_case_list:
-#         for bl_mult in bl_mult_list:
-#             plt.close('all')  # ADD THIS — force-close all leaked figures from previous iteration
-#             input_case_path = subscription_path
-#             output_case_path = os.path.join(subscription_path, f"mult{bl_mult}_{mult_case}")
-#             os.makedirs(output_case_path, exist_ok=True)
-#             # copy ONLY if needed minimal structure (optional safe)
-#             # but DO NOT copy simulation inputs
-#             case_list = [input_case_path]
-#             run_annual_postprocessing(
-#             case_list=[subscription_path],  
-#             base_case_path=flat_path,
-#             demand_case_path=flat_path,
-#             run_base=run_base,
-#             bl_mult=bl_mult,
-#             input_case_path=subscription_path,
-#             output_case_path=output_case_path,
-#             mult_case=mult_case
-#             )
-
-    
-#     #SA-521 END
 
 
 if __name__ == "__main__":
