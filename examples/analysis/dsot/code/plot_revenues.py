@@ -88,13 +88,13 @@ SCRIPT_DIR = Path(__file__).resolve().parent         # .../dsot/code
 PROJECT_ROOT = SCRIPT_DIR.parents[4]                 # .../Sub
 
 RATES_ROOT = Path(os.environ.get("RATES_SCENARIO_DIR",
-                                 PROJECT_ROOT / "Rates_Scenario_old"))
+                                 PROJECT_ROOT / "Rates_Scenario"))
 
 # ---- USER CHOICE --------------------------------------------------------
 # SCENARIO must be a folder under Rates_Scenario ("Subscription" or "Options").
 # RESULTS_SUBFOLDER is the folder inside it holding the mult*_* case dirs.
 SCENARIO = "Subscription"                            # or "Options"
-RESULTS_SUBFOLDER = "Subscription_deliverable_results_sept"
+RESULTS_SUBFOLDER = "post"
 
 dso_num = 1
 

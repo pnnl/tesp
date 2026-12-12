@@ -36,7 +36,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent         # .../dsot/code
 PROJECT_ROOT = SCRIPT_DIR.parents[4]                 # .../Sub
 
 RATES_ROOT = Path(os.environ.get("RATES_SCENARIO_DIR",
-                                 PROJECT_ROOT / "Rates_Scenario_old"))
+                                 PROJECT_ROOT / "Rates_Scenario"))
 
 # ---- USER CHOICE: which rate scenario, and which results subfolder ----------
 # SCENARIO must be a folder under Rates_Scenario ("Subscription" or "Options").
@@ -46,11 +46,6 @@ RESULTS_SUBFOLDER = "fixed_charge_deliverable_sept"
 
 base_dir = RATES_ROOT / SCENARIO / RESULTS_SUBFOLDER
 
-# The transactive reference comes from a SEPARATE project tree ("Orig"),
-# a sibling of PROJECT_ROOT. Override with TRANSACTIVE_ROOT if it moves.
-TRANSACTIVE_ROOT = Path(os.environ.get(
-    "TRANSACTIVE_ROOT",
-    PROJECT_ROOT.parent / "Orig" / "Rates_Scenario"))
 
 csv_filename = "Master_Customer_Dataframe.csv"
 
@@ -80,7 +75,7 @@ flat_rate_csv = _resolve_master_csv(
     RATES_ROOT / "flat-rate" / "post", "Flat-rate")
 
 transactive_rate_csv = _resolve_master_csv(
-    TRANSACTIVE_ROOT / "Transactive" / "post", "Transactive-rate")
+    RATES_ROOT / "Transactive" / "post", "Transactive-rate")
 
 csv_filename = "Master_Customer_Dataframe.csv"
 
