@@ -4,7 +4,9 @@
 """Builds a self-contained HTML dashboard from run_case.py results.
 
 Usage:
-    python dashboard.py example_case        # -> example_case/dashboard.html
+    python dashboard.py example_case                 # results/         -> example_case/dashboard.html
+    python dashboard.py example_case --planner       # results_planner/ -> example_case/dashboard_planner.html
+    python dashboard.py example_case --results NAME  # NAME/            -> example_case/dashboard_<NAME>.html
 
 The page embeds plotly.js and the data, so it opens offline in any browser.
 Sections:
@@ -57,9 +59,35 @@ def _spans(times: pd.Series, flags: pd.Series, step: pd.Timedelta) -> list[list[
         spans.append([start.isoformat(), (times.iloc[-1] + step).isoformat()])
     return spans
 
+def _as_bool(s: pd.Series) -> pd.Series:
+    """Parse a CSV boolean column that may have blanks (houses without an EV).
 
-def build_dashboard(case_dir: Path) -> Path:
-    res = case_dir / "results"
+    With blanks, read_csv returns object dtype: there ~True == -2 and
+    astype(bool) turns NaN into True, so parse each value explicitly.
+    """
+    def parse(v):
+        if isinstance(v, str):
+            return v.strip().lower() == "true"
+        return False if pd.isna(v) else bool(v)
+    return s.map(parse).astype(bool)
+
+
+def _clean(s: pd.Series, digits: int) -> list:
+    """Rounded values as a JSON-ready list, with NaN written as null."""
+    return [None if pd.isna(v) else float(v) for v in s.round(digits)]
+
+def build_dashboard(case_dir: Path, results: str = "results") -> Path:
+    """Build the dashboard for one run of a case.
+
+    Args:
+        case_dir: Case folder written by prepare_case.py.
+        results: Results subfolder written by run_case.py, e.g. "results"
+            or "results_planner".
+    """
+    res = case_dir / results
+    if not (res / "summary.json").is_file():
+        hint = " --planner" if results == "results_planner" else ""
+        raise FileNotFoundError(f"No results in {res}; run: python run_case.py {case_dir}{hint}")
     cfg = json.loads((case_dir / "case_config.json").read_text())
     summary = json.loads((res / "summary.json").read_text())
     m = pd.read_csv(res / "rt_market.csv", parse_dates=["time"])
@@ -75,12 +103,17 @@ def build_dashboard(case_dir: Path) -> Path:
     avg_price = (m.price * m.measured_kw).sum() / m.measured_kw.sum()
     congested = int((m.clear_type == "CONGESTED").sum())
     in_band = ((d.indoor_temp_f >= d.comfort_low_f - 1e-6) & (d.indoor_temp_f <= d.comfort_high_f + 1e-6)).mean()
+    ev_defs = {n: EVDefinition.config(h["ev"]) for n, h in cfg["houses"].items()
+               if h.get("ev") is not None}
     departures, met = 0, 0
     for name, g in d.groupby("house"):
+        if name not in ev_defs:
+            continue
         g = g.reset_index(drop=True)
-        ev_def = EVDefinition.config(cfg["houses"][name]["ev"])
+        ev_def = ev_defs[name]
         target = ev_def.departure_target_kwh / ev_def.capacity_kwh
-        for i in g.index[g.ev_plugged & ~g.ev_plugged.shift(-1, fill_value=True)]:
+        plugged = _as_bool(g.ev_plugged)
+        for i in g.index[plugged & ~plugged.shift(-1, fill_value=True)]:
             departures += 1
             met += g.ev_soc[i] >= target - 1e-3
     tiles = [
@@ -92,7 +125,8 @@ def build_dashboard(case_dir: Path) -> Path:
         ("Congested intervals", f"{congested}", f"of {len(m)}", f"{congested / len(m):.0%} of RT intervals",
          ("serious", "Congestion occurred") if congested else ("good", "No congestion")),
         ("Time inside comfort band", f"{in_band:.0%}", "", "all houses, RT intervals", None),
-        ("EV departure targets met", f"{met}", f"of {departures}", "state of charge at unplug", None),
+        ("EV departure targets met", f"{met}", f"of {departures}",
+         f"{len(ev_defs)} of {len(cfg['houses'])} houses have an EV", None),
         ("Customer bills", f"${bills.bill_usd.sum():,.2f}", "", f"${bills.bill_usd.mean():,.2f} per house", None),
     ]
     icons = {"serious": "&#9650;", "good": "&#10003;"}
@@ -120,7 +154,9 @@ def build_dashboard(case_dir: Path) -> Path:
     }
     houses = {}
     for name, g in d.groupby("house"):
+        has_ev = name in ev_defs
         houses[name] = {
+            "has_ev": has_ev,
             "time": [t.isoformat() for t in g.time],
             "indoor": g.indoor_temp_f.round(2).tolist(),
             "setpoint": g.cooling_setpoint_f.round(2).tolist(),
@@ -129,10 +165,11 @@ def build_dashboard(case_dir: Path) -> Path:
             "band_high": g.comfort_high_f.round(2).tolist(),
             "hvac_cleared": g.hvac_cleared_kw.round(3).tolist(),
             "hvac_actual": g.hvac_actual_kw.round(3).tolist(),
-            "soc": (100 * g.ev_soc).round(2).tolist(),
-            "ev_cleared": g.ev_cleared_kw.round(3).tolist(),
-            "ev_actual": g.ev_actual_kw.round(3).tolist(),
-            "plugged": _spans(g.time, g.ev_plugged.astype(bool), step),
+            "soc": _clean(100 * g.ev_soc, 2),
+            "ev_cleared": _clean(g.ev_cleared_kw, 3),
+            "ev_actual": _clean(g.ev_actual_kw, 3),
+            "ev_baseline": _clean(g.ev_baseline_kw, 3) if "ev_baseline_kw" in g else [],
+            "plugged": _spans(g.time, _as_bool(g.ev_plugged), step) if has_ev else [],
         }
 
     # ---- table views (hourly averages)
@@ -166,15 +203,22 @@ def build_dashboard(case_dir: Path) -> Path:
             "ev": _table(gh, {"time": ("Hour", None), "ev_cleared_kw": ("Cleared (kW)", 2),
                               "ev_actual_kw": ("Actual (kW)", 2)}),
         }
+        if name not in ev_defs:
+          no_ev = "<p>No EV at this house.</p>"
+          house_tables[name]["soc"] = house_tables[name]["ev"] = no_ev
 
-    options = "".join(f'<option value="{n}">{n.replace("_", " ").title()}</option>' for n in houses)
+    options = "".join(
+        f'<option value="{n}">{n.replace("_", " ").title()}{"" if n in ev_defs else " (no EV)"}</option>'
+        for n in houses)
     pricing = ("transformer aging ({})".format(summary["transformer_pricing"]) if summary["transformer_degradation"]
                else f"congestion ramp {summary['congestion_price']} $/kWh per kW")
     meta = (f"{summary['start']} to {summary['end']} &middot; {summary['houses']} houses with participating "
-            f"HVAC and EV &middot; capacity {capacity:,.1f} kW &middot; network adder: {pricing}")
+            f"HVAC, {len(ev_defs)} with a participating EV &middot; capacity {capacity:,.1f} kW "
+            f"&middot; network adder: {pricing}")
 
+    run_label = "" if results == "results" else f" ({results.removeprefix('results_')})"
     page = (TEMPLATE
-            .replace("__TITLE__", html.escape(f"Transactive DSO example: {summary['case_name']}"))
+            .replace("__TITLE__", html.escape(f"Transactive DSO example: {summary['case_name']}{run_label}"))
             .replace("__META__", meta)
             .replace("__TILES__", tile_html)
             .replace("__OPTIONS__", options)
@@ -183,7 +227,8 @@ def build_dashboard(case_dir: Path) -> Path:
             .replace("__TABLE_TRACK__", tables["track"])
             .replace("__DATA__", json.dumps({"market": market, "houses": houses, "houseTables": house_tables}))
             .replace("__PLOTLYJS__", get_plotlyjs()))
-    out = case_dir / "dashboard.html"
+    out = case_dir / ("dashboard.html" if results == "results"
+                      else f"dashboard_{results.removeprefix('results_')}.html")
     out.write_text(page, encoding="utf-8")
     print(f"Wrote {out}")
     return out
@@ -365,6 +410,22 @@ function line(name, x, y, color, opts = {}) {
                         hovertemplate: `%{y:${opts.fmt || '.2f'}} ${opts.unit || ''}<extra>${name}</extra>`}, opts.extra || {});
 }
 
+function ok(x) { return x !== null && !Number.isNaN(x); }
+function last(arr) { for (let i = arr.length - 1; i >= 0; i--) if (ok(arr[i])) return arr[i]; return null; }
+function extent(...arrs) {
+  const v = arrs.flat().filter(ok);
+  return v.length ? [Math.min(...v), Math.max(...v)] : [0, 1];
+}
+
+function noData(id, yTitle, message) {
+  const L = baseLayout(yTitle);
+  L.xaxis.visible = false;
+  L.yaxis.visible = false;
+  L.annotations.push({xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, text: message, showarrow: false,
+                      font: {size: 13, color: css('--muted')}});
+  Plotly.react(id, [], L, CONFIG);
+}
+
 // Direct end labels in text ink, nudged apart when they would collide.
 function endLabels(layout, items, yRange) {
   const sorted = items.slice().sort((a, b) => a.y - b.y);
@@ -382,9 +443,6 @@ function bands(layout, spans, color) {
   spans.forEach(([x0, x1]) => layout.shapes.push({type: 'rect', xref: 'x', yref: 'paper', x0, x1, y0: 0, y1: 1,
                                                   fillcolor: color, line: {width: 0}, layer: 'below'}));
 }
-
-function last(arr) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null) return arr[i]; return null; }
-function extent(...arrs) { const v = arrs.flat().filter(x => x !== null); return [Math.min(...v), Math.max(...v)]; }
 
 function renderMarket() {
   const M = DATA.market, t = M.time, end = M.end;
@@ -445,6 +503,7 @@ function renderHouse() {
     line('Setpoint written', t, H.setpoint, s2, {shape: 'hv', fmt: '.2f', unit: '°F'}),
   ]), L, CONFIG);
 
+  // HVAC power
   L = baseLayout('kW');
   endLabels(L, [{x: end, y: last(H.hvac_cleared), text: 'Cleared'}, {x: end, y: last(H.hvac_actual), text: 'Actual'}],
             extent(H.hvac_cleared, H.hvac_actual));
@@ -453,19 +512,27 @@ function renderHouse() {
     line('Actual', t, H.hvac_actual, s2, {shape: 'hv', fmt: '.2f', unit: 'kW'}),
   ], L, CONFIG);
 
-  L = baseLayout('%');
-  bands(L, H.plugged, css('--band'));
-  L.yaxis.range = [0, 100];
-  Plotly.react('c-soc', [line('State of charge', t, H.soc, s1, {fmt: '.1f', unit: '%'})], L, CONFIG);
+  // EV charts, or placeholders for houses without an EV
+  if (H.has_ev) {
+    L = baseLayout('%');
+    bands(L, H.plugged, css('--band'));
+    L.yaxis.range = [0, 100];
+    Plotly.react('c-soc', [line('State of charge', t, H.soc, s1, {fmt: '.1f', unit: '%'})], L, CONFIG);
 
-  L = baseLayout('kW');
-  endLabels(L, [{x: end, y: last(H.ev_cleared), text: 'Cleared'}, {x: end, y: last(H.ev_actual), text: 'Actual'}],
-            extent(H.ev_cleared, H.ev_actual));
-  bands(L, H.plugged, css('--band'));
-  Plotly.react('c-ev', [
-    line('Cleared', t, H.ev_cleared, s1, {shape: 'hv', fmt: '.2f', unit: 'kW'}),
-    line('Actual', t, H.ev_actual, s2, {shape: 'hv', fmt: '.2f', unit: 'kW'}),
-  ], L, CONFIG);
+    L = baseLayout('kW');
+    endLabels(L, [{x: end, y: last(H.ev_cleared), text: 'Cleared'}, {x: end, y: last(H.ev_actual), text: 'Actual'}],
+              extent(H.ev_cleared, H.ev_actual));
+    bands(L, H.plugged, css('--band'));
+    Plotly.react('c-ev', [
+      line('Uncontrolled baseline', t, H.ev_baseline, css('--muted'), {shape: 'hv', fmt: '.2f', unit: 'kW',
+           extra: {line: {color: css('--muted'), width: 1.5, dash: 'dot', shape: 'hv'}}}),
+      line('Cleared', t, H.ev_cleared, s1, {shape: 'hv', fmt: '.2f', unit: 'kW'}),
+      line('Actual', t, H.ev_actual, s2, {shape: 'hv', fmt: '.2f', unit: 'kW'}),
+    ], L, CONFIG);
+  } else {
+    noData('c-soc', '%', 'No EV at this house');
+    noData('c-ev', 'kW', 'No EV at this house');
+  }
 
   const T = DATA.houseTables[name];
   ['temp', 'hvac', 'soc', 'ev'].forEach(k => document.getElementById('t-' + k).innerHTML = T[k]);
@@ -496,8 +563,13 @@ renderAll();
 def main():
     parser = argparse.ArgumentParser(description="Build the HTML dashboard for a case run by run_case.py")
     parser.add_argument("case", nargs="?", default="example_case", help="case folder")
-    build_dashboard(Path(parser.parse_args().case))
-
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--planner", action="store_true",
+                       help="use results_planner/ (from run_case.py --planner)")
+    which.add_argument("--results", help="results subfolder inside the case folder, e.g. results_planner")
+    args = parser.parse_args()
+    results = args.results or ("results_planner" if args.planner else "results")
+    build_dashboard(Path(args.case), results)
 
 if __name__ == "__main__":
     main()

@@ -73,7 +73,7 @@ agent = EVAgentStub(name, definition,
                     bidder=bidder, actuator=GridLABDEVActuator(conn, charger_name))
 
 agent.formulate_bid_da(t, price_forecast)        # hourly
-bid = agent.formulate_bid_rt(t)                   # every 5 min
+bid = agent.formulate_bid_rt(t)                  # every 5 min
 command = agent.clear_rt(cleared_price)
 
 ---

@@ -19,7 +19,7 @@ both:
     minimize  sum_t  w_p * (p_t - p_min) / (p_max - p_min) * q_t * dt_t / q_cap_t   cost
                    + comfort_gain * |y_t - y_ref_t| / y_scale_t                     comfort
                    + violation_penalty * (soft-limit violation)_t / y_scale_t
-                   - flexibility_weight * u_t * box_utility_t                        flexibility
+                   - flexibility_weight * u_t * box_utility_t                       flexibility
     subject to
         q_lo <= lo <= q <= hi <= q_hi
         every limit holds at the worst corner of the box

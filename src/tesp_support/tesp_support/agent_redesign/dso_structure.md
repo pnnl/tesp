@@ -290,6 +290,58 @@ The LSE's `from_dsot_config` also takes `with_market` and `price_sensitive_load`
 
 `DSO.from_dsot_config(name, dso_config, retail_config, site_agents)` builds all three (the MO's default weight is the DO's population scale). It passes `lse_options` to the LSE's constructor and takes the DSO's own options: `rt_interval` (default 5 minutes), `wholesale_da_hour` (default 10) and `initial_forecast_load_pu` (default 0.5).
 
+## Flexibility Object
+
+* Device-agnostic bid formation depends on it. If the agent goes straight from its own optimization to a bid, bid formation becomes device-specific again. That is how DSO+T ended up with four bid formulations and the inconsistencies listed in the agent doc's bug table: slider effects, deadband units, sign conventions, broken price-to-quantity conversion.
+* Other entities need device capability.
+    * The LSE's inflexible-load estimate uses the baselines of non-participating devices.
+    * DO validation would need device limits.
+    * Any aggregator or third-party bidder needs to know what devices can do.
+
+### Planner
+
+The planner sits inside each device agent, on the day-ahead (DA) path only. The DSO, MO and LSE don't change at all. They still  only receive bids in the `bid_formulation` format. What changes is how an agent builds its DA bids. It plans its whole 48-hour window against the price forecast, then bids a jointly feasible range around that plan. That's why the EVs now wait for cheaper hours: the old per-interval bidder could only compare each interval's price with the forecast for that same interval.
+
+```mermaid
+    flowchart LR
+        OBS["Observer<br/>device state"] --> FM["FlexibilityModel"]
+        FM -->|"define_flexibility<br/>(one interval)"| RT["RT bid<br/>(unchanged)"]
+        FM -->|"define_envelope<br/>(48 h state model)"| PL["Planner.plan<br/>(one LP)"]
+        FC["MO retail price forecast"] -.-> PL
+        PL --> DP["DevicePlan<br/>Q_opt and box [lo, hi]"]
+        DP -->|"market_flexibility"| DA["DA bids anchored at<br/>(p_t, Q_opt[t]), limited to the box"]
+        DA --> MO["MO"]
+        RT --> MO
+```
+
+The prices the planner uses are the forecast the DSO gives agents when it opens each DA market. That's the MO's retail forecast after the first DA clearing, and the LSE's `retail_price_estimate` before it.
+
+#### The problem it solves
+Per-interval flexibility (a `Q_min`, `Q_max` and baseline for each hour) assumes every earlier hour ran at baseline. So the ranges for different hours aren't jointly feasible. An HVAC cleared at `Q_min` hour after hour, for example, drifts far outside its comfort band. The planner works from the envelope instead and solves one LP that chooses two things 
+* The plan `Q_opt[t]`, trading cost against comfort as DSO+T's DA optimization did.
+* A box `[lo_t, hi_t]` around the plan in which every schedule meets every limit, including the soft ones.
+
+The objective has four linear terms:
+| Term | What it does |
+|---|---|
+| Cost: `w_p · normalized price · q · dt / q_cap` | Pushes energy toward cheaper hours. `w_p` is the customer's slider. |
+| Comfort: `comfort_gain · \|y − y_ref\| / y_scale` | Keeps the state near its reference trajectory. |
+| Violation: `violation_penalty · soft-limit violation` | Keeps the plan inside the comfort band and departure targets when it can. |
+| Flexibility: `− flexibility_weight · urgency · box utility` | Rewards leaving room around the plan for the market. |
+
+**How the box is guaranteed**. For a linear limit, the worst case over a box is always at one of its corners, and that corner can be written linearly in lo and hi. This is what keeps the guarantee exact while the problem stays an LP. For an EV, stored energy only rises with charging power. So the lowest energy the box allows is "every hour clears at lo", and the highest is "every hour clears at hi". The departure target must hold in the first case and soc_max in the second. Then any mix of hourly clearings in between is safe.
+
+**Why the flexibility term is needed.** A plan that's optimal for the forecast uses up the comfort margin itself, for example by charging just enough at the last moment. That leaves the market no room to adjust. The flexibility term trades a little of the objective for width. Width is valued in tiers (the first 10% of the power range at 4, the next 20% at 2, the rest at 1), so every interval gets some width before any gets a lot. Near intervals count up to twice as much as the last one.
+
+**Fallbacks**. If the box from the combined LP doesn't pass the check, a second LP (feasible_box) recomputes it around the plan. If a solve fails, the plan falls back to the baseline and the box collapses to the plan, which gives vertical bids
+
+#### Implmentation Notes
+
+1. Only the shape of the price forecast matters. Prices are normalized over the window as `(p − p_min)/(p_max − p_min)`. The planner reacts to when prices are high, not how high. A flat forecast gives no price incentive at all, whatever its level.
+
+2. For the EV, comfort means staying near uncontrolled charging. This part comes from the `define_envelope` code in ev_agent_stub.py. There, `y_ref` is the stored-energy trajectory under the baseline, i.e. charging at full rate from arrival. So the comfort term penalizes being below the uncontrolled SoC, even when the departure target is safe. This term is what limits how far the planner defers charging. Comfort's weight relative to price is `comfort_gain / slider`. This links to the open item: once the planner's objective expresses the customer's trade-off, it matters whether the slider or a separate k sets it.
+
+3. The planner doesn't use the amenity map. Planning uses only the envelope and the comfort deviation. The amenity map and preference curve come in afterwards, when bids are built around `(p_t, Q_opt[t])`. 
 
 # Redesign Decisions
 
