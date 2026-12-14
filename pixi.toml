@@ -77,6 +77,7 @@ pyglm = "~=2.8.3"
 pyjson5 = "~=2.0.1"
 pyomo = "~=6.10.1"
 pypower = "~=5.1.21"
+pytest = "~=9.2.0"
 pyutilib = "~=6.0.0"
 pyyaml = "~=6.0.3"
 recommonmark = "~=0.7.1"
@@ -97,6 +98,8 @@ waterfallcharts = "~=3.8"
 xarray = "~=2026.7.0"
 xlrd = "~=2.0.2"
 pyso = { git = "ssh://git@gitlabssh.naerm.doe.gov/egret/pyso.git" }
+# PySO's solver layer. NAERM's egret-int is what PySO's own CI tests against (its "naerm" extra).
+gridx-egret = { git = "ssh://git@gitlabssh.naerm.doe.gov/egret/egret-int.git" }
 
 # ---------------------------------------------------------------------------
 # Tasks — run with: pixi run <task>

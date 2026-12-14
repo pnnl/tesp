@@ -64,8 +64,8 @@ Two forecast paradigms are supported:
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple
 
-from data_types import ContinuousDataPoint, QuantilePoint, UncertaintyEnvelope
-from enums_and_constants import ForecastParadigm
+from ..data_types import ContinuousDataPoint, QuantilePoint, UncertaintyEnvelope
+from ..enums_and_constants import ForecastParadigm
 
 class AbstractForecast(ABC):
     """Abstract base for all forward-looking data streams, whether
@@ -85,9 +85,12 @@ class AbstractForecast(ABC):
         """
         ...
 
-    @abstractmethod
     def get_expected_at(self, timestamp: float) -> float:
         """Point estimate (mean) at a future time.
+
+        Planned, not built yet: no concrete class has this method, so it is not
+        abstract (classes without it can still be created) and raises
+        ``NotImplementedError``.
 
         Args:
             timestamp: Simulation time to query.
@@ -95,11 +98,14 @@ class AbstractForecast(ABC):
         Returns:
             Expected value of the forecasted variable.
         """
-        ...
+        raise NotImplementedError("Planned, not built yet.")
 
-    @abstractmethod
     def get_uncertainty_at(self, timestamp: float) -> UncertaintyEnvelope:
         """Full distributional information at a future time.
+
+        Planned, not built yet: no concrete class has this method, so it is not
+        abstract (classes without it can still be created) and raises
+        ``NotImplementedError``.
 
         Args:
             timestamp: Simulation time to query.
@@ -108,7 +114,7 @@ class AbstractForecast(ABC):
             ``UncertaintyEnvelope`` with expected value, sigma, and
             quantiles.
         """
-        ...
+        raise NotImplementedError("Planned, not built yet.")
 
 
 class AbstractContinuousForecast(AbstractForecast):

@@ -139,9 +139,9 @@ Key methods:
 
 from typing import Any, Callable, Optional
 
-from abstractions.market_communication import AbstractMarketCommunication
-from data_types import BidCurve, ClearingResult, SettlementRecord
-from enums_and_constants import MarketType
+from ..abstractions.market_communication import AbstractMarketCommunication
+from ..data_types import BidCurve, ClearingResult, SettlementRecord
+from ..enums_and_constants import MarketType
 
 class MarketCommunicationInterface:
     """Abstract interface for submitting bids to and receiving results

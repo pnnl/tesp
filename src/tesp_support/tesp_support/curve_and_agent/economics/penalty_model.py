@@ -211,10 +211,9 @@ Four implementations:
     CompoundPenaltyModel     — fixed + proportional (reserves)
 """
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from abstractions.penalty_model import AbstractPenaltyModel
-from enums_and_constants import MarketType, PenaltyStructureType
+from ..abstractions.penalty_model import AbstractPenaltyModel
+from ..enums_and_constants import MarketType, PenaltyStructureType
 
 class PenaltyModel(AbstractPenaltyModel):
     """Defines the penalty function for non-delivery of a market commitment.

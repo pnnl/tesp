@@ -269,10 +269,8 @@ Classes:
                             get_forecast(), get_trajectory().
 """
 
-from typing import Dict, List, Optional, Tuple
 
-from abstractions.price_forecast_service import AbstractPriceForecastService
-from enums_and_constants import MarketType
+from ..enums_and_constants import MarketType
 
 
 class PriceForecast:

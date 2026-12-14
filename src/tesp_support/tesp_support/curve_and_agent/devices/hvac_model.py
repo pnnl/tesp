@@ -99,16 +99,12 @@ Key methods:
     setpoint_to_power()           — Forward mapping: setpoint → power.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
 
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.device_state import AbstractDeviceState
-from data_types import (
-    ContinuousDataPoint,
-    DeviceCommand,
-    FlexibilityEnvelope,
-)
-from enums_and_constants import DeviceType
+import math
+
+from ..abstractions.device_model import AbstractDeviceModel
+from ..data_types import ContinuousDataPoint, FlexibilityEnvelope, HVACState
+from ..enums_and_constants import DeviceType
 
 # Unit conversion
 _KW_TO_BTU_HR = 3412.14
@@ -193,6 +189,11 @@ class HVACModel(AbstractDeviceModel):
         # Internal state tracking — updated after each market clearing
         self._air_temp_agent: float | None = None
         self._mass_temp_agent: float | None = None
+
+    @property
+    def device_type(self) -> DeviceType:
+        """HVAC_HEAT_PUMP or HVAC_AC_ONLY."""
+        return self._device_type
 
     # ------------------------------------------------------------------
     # COP and capacity adjustment (from DSOT DA_model_parameters)

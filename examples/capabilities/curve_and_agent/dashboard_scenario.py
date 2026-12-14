@@ -35,22 +35,20 @@ from tesp_support.curve_and_agent.data_types import (
     FlexibilityEnvelope,
     MarketTimingParams,
 )
-from tesp_support.curve_and_agent.data_streams import (
+from tesp_support.curve_and_agent.forecasting import (
     ContinuousForecast,
     ConstraintStream,
     DataStreamManager,
     EventForecast,
     UncertaintyModel,
 )
-from tesp_support.curve_and_agent.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
 from tesp_support.curve_and_agent.device_agent import DeviceAgent
-from tesp_support.curve_and_agent.market_agent import MarketCommunicationInterface
-from tesp_support.curve_and_agent.market_operator import (
-    MarketOperator,
-    SupplyCurve,
-    DSOLoadEstimationEngine,
-)
-from tesp_support.curve_and_agent.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -478,7 +476,7 @@ def run_simulation():
     connection = MockConnection(dict(PROPS))  # copy so mutations stay local
 
     rt_timing = MarketTimingParams()
-    mo = MarketOperator(
+    mo = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol="fixed_count",

@@ -34,8 +34,8 @@ is an in-process object, a remote service, or a co-simulation peer.
 from abc import ABC, abstractmethod
 from typing import Any, Optional
 
-from data_types import BidCurve, ClearingResult, SettlementRecord
-from enums_and_constants import MarketType
+from ..data_types import BidCurve, ClearingResult, SettlementRecord
+from ..enums_and_constants import MarketType
 
 class AbstractMarketCommunication(ABC):
     """Abstract base for agent–MO communication (F5).

@@ -8,22 +8,23 @@
 # the wiring between components.
 # ============================================================================
 
-from enums_and_constants import (
+from tesp_support.curve_and_agent.enums_and_constants import (
     DeviceType, MarketType, OperatingMode, PenaltyStructureType
 )
-from data_types import MarketTimingParams, EventDefinition
-from gridlabd_interface import GridLABDInterface
-from data_streams import (
+from tesp_support.curve_and_agent.data_types import MarketTimingParams, EventDefinition
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.forecasting import (
     DataStreamManager, ContinuousForecast, EventForecast,
     ConstraintStream, UncertaintyModel
 )
-from device_agent import DeviceAgent
-from penalty_model import PenaltyModel
-from market_agent import MarketCommunicationInterface
-from market_operator import (
-    MarketOperator, SupplyCurve, DSOLoadEstimationEngine, DSOInflexibleLoadBid
-)
-from data_types import BidPoint
+from tesp_support.curve_and_agent.device_agent import DeviceAgent
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
+from tesp_support.curve_and_agent.data_types import BidPoint
 
 
 def create_weather_streams() -> dict:
@@ -507,7 +508,7 @@ def main():
         t_reconcile_end=600.0
     )
 
-    rt_market_operator = MarketOperator(
+    rt_market_operator = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol='fixed_count',
@@ -525,7 +526,7 @@ def main():
         t_reconcile_end=49 * 3600
     )
 
-    da_market_operator = MarketOperator(
+    da_market_operator = LegacyMarketOperator(
         market_type=MarketType.DA_ENERGY,
         timing_params=da_timing,
         iteration_protocol='fixed_count',

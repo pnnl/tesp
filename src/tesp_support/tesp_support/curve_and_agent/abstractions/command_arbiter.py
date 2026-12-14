@@ -49,17 +49,17 @@ has one setpoint) and a simplification (no race conditions).
 from abc import ABC, abstractmethod
 from typing import Dict, Tuple
 
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.device_state import AbstractDeviceState
-from abstractions.dispatch_optimizer import (
+from .device_model import AbstractDeviceModel
+from .device_state import AbstractDeviceState
+from .dispatch_optimizer import (
     AbstractDeliveryValueCalculator,
     AbstractDispatchOptimizer,
 )
-from abstractions.penalty_model import AbstractPenaltyModel
-from abstractions.preference_curve import AbstractPreferenceCurve
-from abstractions.simulator_interface import AbstractSimulatorInterface
-from data_types import FulfillmentRecord
-from enums_and_constants import DeviceType, MarketType, ProductType
+from .penalty_model import AbstractPenaltyModel
+from .preference_curve import AbstractPreferenceCurve
+from .simulator_interface import AbstractSimulatorInterface
+from ..data_types import FulfillmentRecord
+from ..enums_and_constants import DeviceType, MarketType, ProductType
 
 class AbstractCommandArbiter(ABC):
     """Abstract base for merging simultaneous delivery obligations into

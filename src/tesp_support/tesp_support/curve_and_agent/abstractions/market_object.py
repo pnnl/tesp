@@ -40,8 +40,8 @@ FlexibilityLedger (capacity accounting) and CommandArbiter
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from data_types import ClearingResult
-from enums_and_constants import (
+from ..data_types import ClearingResult
+from ..enums_and_constants import (
     IterationType,
     MarketPhase,
     MarketType,
@@ -58,29 +58,11 @@ class AbstractMarketObject(ABC):
     different phases.
     """
 
-    @property
-    @abstractmethod
-    def market_id(self) -> str:
-        """Unique identifier for this market cycle."""
-        ...
-
-    @property
-    @abstractmethod
-    def market_type(self) -> MarketType:
-        """Type of market product."""
-        ...
-
-    @property
-    @abstractmethod
-    def current_phase(self) -> MarketPhase:
-        """Current state machine phase."""
-        ...
-
-    @property
-    @abstractmethod
-    def operating_mode(self) -> OperatingMode:
-        """How the agent participates in this market."""
-        ...
+    # Plain attributes; every subclass sets them in __init__.
+    market_id: str  # Unique identifier for this market cycle.
+    market_type: MarketType  # Type of market product.
+    current_phase: MarketPhase  # Current state machine phase.
+    operating_mode: OperatingMode  # How the agent participates in this market.
 
     @abstractmethod
     def transition_to(self, new_phase: MarketPhase) -> None:

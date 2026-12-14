@@ -239,13 +239,10 @@ Supports four constraint types:
     EQUALITY (point)      — variable = value at a specific time.
 """
 
-from typing import Optional
 
-from abstractions.data_streams import AbstractConstraintStream
+from ..abstractions.data_streams import AbstractConstraintStream
 
 
-from tesp_support.tesp_support.curve_and_agent.abstractions import AbstractConstraintStream
-from tesp_support.tesp_support.curve_and_agent.enums_and_constants import DeviceType    
 
 
 class ConstraintStream(AbstractConstraintStream):

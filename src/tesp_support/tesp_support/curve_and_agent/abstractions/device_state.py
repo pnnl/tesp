@@ -30,7 +30,7 @@ downstream function regardless of the physical device.
 
 from abc import ABC, abstractmethod
 
-from enums_and_constants import DeviceType
+from ..enums_and_constants import DeviceType
 
 
 

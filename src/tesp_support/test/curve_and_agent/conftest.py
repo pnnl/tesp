@@ -244,3 +244,31 @@ def tou_price_trajectory():
             p = 0.10
         prices.append(((i * 3600.0, (i + 1) * 3600.0), p))
     return prices
+
+
+# ===================================================================
+# Egret generator case (MarketOperator / TSO)
+# ===================================================================
+
+
+def _generator(mw: float, cost_per_mwh: float) -> dict:
+    """A thermal unit with a flat marginal cost and no ramp or on/off limits."""
+    return {
+        "generator_type": "thermal", "bus": "b", "in_service": True,
+        "p_min": 0.0, "p_max": mw,
+        "p_cost": {"data_type": "cost_curve", "cost_curve_type": "polynomial",
+                   "values": {"0": 0.0, "1": cost_per_mwh}},
+        "ramp_up_60min": 1e4, "ramp_down_60min": 1e4, "min_up_time": 0, "min_down_time": 0,
+        "initial_status": 1, "initial_p_output": 0.0,
+    }
+
+
+@pytest.fixture
+def two_generator_case():
+    """One bus; 200 kW at $0.02/kWh ("cheap") and 300 kW at $0.10/kWh ("dear")."""
+    return {
+        "system": {"baseMVA": 100.0, "reference_bus": "b", "reference_bus_angle": 0.0,
+                   "load_mismatch_cost": 10000.0},
+        "elements": {"bus": {"b": {}},
+                     "generator": {"cheap": _generator(0.2, 20.0), "dear": _generator(0.3, 100.0)}},
+    }

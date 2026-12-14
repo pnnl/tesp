@@ -215,11 +215,9 @@ and called whenever the forecast is queried at a future time to compute
 the appropriate confidence interval width.
 """
 
-from typing import Any, Dict, List, Tuple
 
-from abstractions.data_streams import AbstractUncertaintyModel
+from ..abstractions.data_streams import AbstractUncertaintyModel
 
-from tesp_support.tesp_support.curve_and_agent.abstractions.data_streams import AbstractUncertaintyModel
 
 
 class UncertaintyModel(AbstractUncertaintyModel):

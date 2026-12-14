@@ -142,8 +142,8 @@ Key methods:
 
 from typing import Any, Dict, Optional, Tuple
 
-from abstractions.market_operator import AbstractDSOLoadEstimationEngine
-from data_types import BidPoint
+from ..abstractions.market_operator import AbstractDSOLoadEstimationEngine
+from ..data_types import BidPoint, DSOInflexibleLoadBid
 
 class DSOLoadEstimationEngine(AbstractDSOLoadEstimationEngine):
     """Estimates aggregate inflexible load for a feeder or pricing zone.

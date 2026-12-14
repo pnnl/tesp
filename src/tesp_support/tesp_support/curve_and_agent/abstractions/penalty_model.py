@@ -33,7 +33,7 @@ Concrete implementations support different penalty structures:
 from abc import ABC, abstractmethod
 from typing import Any
 
-from enums_and_constants import MarketType
+from ..enums_and_constants import MarketType
 
 class AbstractPenaltyModel(ABC):
     """Abstract base for non-delivery penalty functions.

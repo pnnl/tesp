@@ -13,7 +13,7 @@ Ground truth for:
 import math
 
 import pytest
-from tesp_support.curve_and_agent.data_streams import (
+from tesp_support.curve_and_agent.forecasting import (
     ConstraintStream,
     ContinuousForecast,
     DataStreamManager,

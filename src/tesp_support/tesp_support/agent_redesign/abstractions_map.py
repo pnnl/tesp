@@ -82,6 +82,10 @@ class ObservationMode(Enum):
     #   statistical stub.
     # - curve_and_agent states carry a DeviceType instead
     #   (AbstractDeviceState.device_type).
+    #
+    # TDH: 
+    #   - I assume we would support adding other enumerations?
+    #   - I think of this as more binary: we have an external model that is defining the physical reality or we are using the internal model to represent that reality. Is there value in noting in code which specific implementation was used?
 
 
 @dataclass(frozen=True)
@@ -154,6 +158,12 @@ class GridLABDConnection(Protocol):
     #   actuators use these protocols (get_value / set_value with "object#property" keys).
 
     # excerpt: AbstractSimulatorInterface.__init__
+    #
+    # TDH:
+    #   - Would we expect to write new versions of these kinds of classes for each external simulator used?
+    #   - If this is only getting the state of the objects in GLD, I propose we call this "GridLABDReader".
+    #   - Is there a reason to split the Reader and Writer into separate classes? We would expect to a single agent to be interacting with a single GLD instance, right?
+    #
     def __init__(
         self,
         connection: Any,
@@ -203,6 +213,11 @@ class DeviceObservation(Protocol):
     #   statistical stub doesn't have to invent UA values.
     # - No device type: the class says what the device is; source records which observer
     #   produced it.
+    # 
+    # TDH: 
+    #   - What is "uncertainty" in the context of observations?
+    #   - Separating the device state from its parameters (configuration) seems like a good idea.
+    #   - When implemented, how do these class parameter values get filled?
 
     from abc import ABC, abstractmethod
     from enums_and_constants import DeviceType
@@ -398,6 +413,9 @@ class StepForecast:
     # - agent_redesign: at(time) and mean_over(t0, t1) (time-weighted average over a
     #   market interval). WeatherForecast and HouseForecast (HVAC stub) subclass it.
     # - No uncertainty yet (AbstractUncertaintyModel is not used yet).
+    #
+    # TDH: What motivated the changes from the curve_and_agent abstractions to the agent_redesign abstractions?
+    #
 
     from abc import ABC, abstractmethod
     from typing import Any, Dict, List, Optional, Tuple

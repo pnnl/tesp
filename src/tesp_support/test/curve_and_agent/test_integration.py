@@ -38,7 +38,7 @@ import random
 from typing import ClassVar
 
 import pytest
-from tesp_support.curve_and_agent.data_streams import (
+from tesp_support.curve_and_agent.forecasting import (
     ConstraintStream,
     ContinuousForecast,
     DataStreamManager,
@@ -60,7 +60,7 @@ from tesp_support.curve_and_agent.data_types import (
     WaterHeaterState,
 )
 from tesp_support.curve_and_agent.device_agent import DeviceAgent
-from tesp_support.curve_and_agent.device_models import WaterHeaterModel
+from tesp_support.curve_and_agent.devices import WaterHeaterModel
 from tesp_support.curve_and_agent.enums_and_constants import (
     DeviceType,
     IterationType,
@@ -68,15 +68,13 @@ from tesp_support.curve_and_agent.enums_and_constants import (
     OperatingMode,
     PenaltyStructureType,
 )
-from tesp_support.tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
-from tesp_support.curve_and_agent.market_agent import MarketCommunicationInterface
-from tesp_support.tesp_support.curve_and_agent.markets.market_operator import (
-    DSOLoadEstimationEngine,
-    MarketOperator,
-    SupplyCurve,
-)
-from tesp_support.curve_and_agent.penalty_model import PenaltyModel
-from tesp_support.tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
 
 # =====================================================================
 # Shared helpers — real objects, no mocks
@@ -226,7 +224,7 @@ class TestRTBindingCycleEndToEnd:
     @pytest.fixture(autouse=True)
     def setup(self):
         random.seed(99)
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -408,7 +406,7 @@ class TestClearingAlgorithm:
         """The clearing price should NOT be at the supply curve maximum.
         This is the regression test for the high-to-low sweep bug."""
         random.seed(42)
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -452,7 +450,7 @@ class TestClearingAlgorithm:
         results = []
         for inflex_load in [100.0, 300.0, 500.0]:
             random.seed(42)
-            mo = MarketOperator(
+            mo = LegacyMarketOperator(
                 market_type=MarketType.RT_ENERGY,
                 timing_params=MarketTimingParams(),
                 iteration_protocol="fixed_count",
@@ -489,7 +487,7 @@ class TestClearingAlgorithm:
     def test_zero_demand_clears_at_minimum(self):
         """With zero inflexible demand and zero agent bids, clearing
         should produce a minimal price near the supply floor."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -674,7 +672,7 @@ class TestAggregateDemandHorizontalSum:
 
     def test_aggregate_includes_inflexible_base(self):
         """At every price level, aggregate demand ≥ inflexible load."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -682,7 +680,7 @@ class TestAggregateDemandHorizontalSum:
         )
         mo.set_supply_curve(_make_supply())
         inflex_qty = 200.0
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -718,14 +716,14 @@ class TestAggregateDemandHorizontalSum:
         """Aggregate demand curve must be non-increasing in price
         (higher price → lower or equal demand)."""
         random.seed(42)
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -771,14 +769,14 @@ class TestSetpointResponseToPrice:
     def test_high_price_raises_cooling_setpoint(self):
         """When market clears above the reference price, the HVAC agent
         should raise its cooling setpoint (backing off cooling)."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -812,14 +810,14 @@ class TestSetpointResponseToPrice:
     def test_low_price_maintains_or_lowers_setpoint(self):
         """When market clears below the reference price, the HVAC agent
         should maintain or lower its cooling setpoint (more cooling)."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         # Very low inflexible demand → low clearing price
         dso_bid = DSOInflexibleLoadBid(
@@ -865,14 +863,14 @@ class TestIterationProtocol:
     def test_informational_iterations_then_binding(self):
         """With n_informational=2, first two iterations are INFORMATIONAL,
         third is BINDING."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=2,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -905,14 +903,14 @@ class TestIterationProtocol:
     def test_zero_informational_means_immediate_binding(self):
         """With n_informational=0, the first clearing is BINDING.
         Design: 'RT market: always BINDING' (no informational rounds)."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -946,14 +944,14 @@ class TestDeliveryFulfillment:
     def test_fulfillment_record_fields(self):
         """Each FulfillmentRecord has committed, actual, shortfall, revenue,
         penalty, net_value as per the design data_types."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -1019,14 +1017,14 @@ class TestPopulationLevelBehaviors:
         """Given a clearing price above the reference price, agents with
         higher k should generally commit to less power."""
         random.seed(42)
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         # High inflexible demand to push price up
         dso_bid = DSOInflexibleLoadBid(
@@ -1095,7 +1093,7 @@ class TestBidCurveStructure:
 
     def test_formulated_bid_has_11_points(self):
         """F4 design: sample_bid_curve with n_points=11."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1109,7 +1107,7 @@ class TestBidCurveStructure:
 
     def test_bid_prices_span_full_range(self):
         """Bid prices should span from ~$1.00 down to ~$0.01."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1127,7 +1125,7 @@ class TestBidCurveStructure:
     def test_bid_quantities_nonnegative(self):
         """HVAC bids are demand-only (positive Q). Design: HVAC bid
         has 'demand only (positive Q)'."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1145,7 +1143,7 @@ class TestBidCurveStructure:
 
     def test_bid_quantities_bounded_by_flexibility(self):
         """All bid quantities must be within [Q_min, Q_max]."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1209,7 +1207,7 @@ class TestFlexibilityEstimation:
 
     def test_flexibility_envelope_ordering(self):
         """Q_min ≤ Q_baseline ≤ Q_max."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1226,7 +1224,7 @@ class TestFlexibilityEstimation:
     def test_hvac_q_max_consistent_with_rated_capacity(self):
         """Q_max should be = rated_cooling_capacity / COP / 3412.14.
         With defaults: 36000 / 3.5 / 3412.14 ≈ 3.01 kW."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -1255,16 +1253,14 @@ class TestMultiAgentReproducibility:
         results = []
         for _ in range(2):
             random.seed(42)
-            mo = MarketOperator(
+            mo = LegacyMarketOperator(
                 market_type=MarketType.RT_ENERGY,
                 timing_params=MarketTimingParams(),
                 iteration_protocol="fixed_count",
                 n_informational=0,
             )
             mo.set_supply_curve(_make_supply())
-            from tesp_support.tesp_support.curve_and_agent.markets.market_operator import (
-                DSOInflexibleLoadBid,
-            )
+            from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
             dso_bid = DSOInflexibleLoadBid(
                 feeder_id="feeder_1",
@@ -1675,14 +1671,14 @@ class TestWaterHeaterRTCycle:
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         self.mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -1792,14 +1788,14 @@ class TestEVChargerRTCycle:
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         self.mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -1912,14 +1908,14 @@ class TestBatteryRTCycle:
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         self.mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -2028,14 +2024,14 @@ class TestHVACHeatPumpRTCycle:
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         self.mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -2089,14 +2085,14 @@ class TestMixedDeviceTypesMarket:
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        self.mo = MarketOperator(
+        self.mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=0,
         )
         self.mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -2178,14 +2174,14 @@ class TestDAMarketAllDeviceTypes:
     """
 
     def test_da_informational_then_binding_all_types(self):
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.DA_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
             n_informational=1,
         )
         mo.set_supply_curve(_make_supply())
-        from tesp_support.tesp_support.curve_and_agent.markets.market_operator import DSOInflexibleLoadBid
+        from tesp_support.curve_and_agent.data_types import DSOInflexibleLoadBid
 
         dso_bid = DSOInflexibleLoadBid(
             feeder_id="feeder_1",
@@ -2648,7 +2644,7 @@ class TestEventDefinitionsEndToEnd:
         """An agent with heavy-draw EventDefinitions (high energy_mean,
         high daily_count) should compute a higher Q_baseline than an
         agent with light-draw definitions."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",
@@ -2703,7 +2699,7 @@ class TestEventDefinitionsEndToEnd:
     def test_no_event_stream_still_works(self):
         """An agent with NO hot_water_draw stream should still compute
         a valid flexibility envelope (fallback to zero draws)."""
-        mo = MarketOperator(
+        mo = LegacyMarketOperator(
             market_type=MarketType.RT_ENERGY,
             timing_params=MarketTimingParams(),
             iteration_protocol="fixed_count",

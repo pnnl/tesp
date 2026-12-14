@@ -46,10 +46,10 @@ economically-driven dynamic priority resolution.
 from abc import ABC, abstractmethod
 from typing import Dict, Optional
 
-from abstractions.penalty_model import AbstractPenaltyModel
-from abstractions.preference_curve import AbstractPreferenceCurve
-from data_types import DeliveryEconomics, DispatchSolution
-from enums_and_constants import ProductType
+from .penalty_model import AbstractPenaltyModel
+from .preference_curve import AbstractPreferenceCurve
+from ..data_types import DeliveryEconomics, DispatchSolution
+from ..enums_and_constants import ProductType
 
 class AbstractDispatchOptimizer(ABC):
     """Abstract base for the per-timestep dispatch optimization (F16).

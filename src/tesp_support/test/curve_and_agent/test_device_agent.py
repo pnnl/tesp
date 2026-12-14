@@ -24,7 +24,7 @@ Testing strategy:
 from unittest.mock import MagicMock, patch
 
 import pytest
-from tesp_support.curve_and_agent.data_streams import DataStreamManager
+from tesp_support.curve_and_agent.forecasting import DataStreamManager
 from tesp_support.curve_and_agent.data_types import (
     AdvisoryRecord,
     BatteryState,
@@ -49,9 +49,9 @@ from tesp_support.curve_and_agent.enums_and_constants import (
     OperatingMode,
     PenaltyStructureType,
 )
-from tesp_support.tesp_support.curve_and_agent.markets.market_object import MarketObject
-from tesp_support.curve_and_agent.penalty_model import PenaltyModel
-from tesp_support.tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
+from tesp_support.curve_and_agent.markets.market_object import MarketObject
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.economics.preference_curves import PreferenceCurve
 
 # ===================================================================
 # Fixtures
@@ -271,7 +271,7 @@ class TestCreateDeviceModel:
     """
 
     def test_hvac_creates_hvac_model(self, mock_gridlabd, mock_data_streams):
-        from tesp_support.curve_and_agent.device_models import HVACModel
+        from tesp_support.curve_and_agent.devices import HVACModel
 
         agent = DeviceAgent(
             agent_id="test",
@@ -283,7 +283,7 @@ class TestCreateDeviceModel:
         assert isinstance(agent._device_model, HVACModel)
 
     def test_battery_creates_battery_model(self, mock_gridlabd, mock_data_streams):
-        from tesp_support.curve_and_agent.device_models import BatteryModel
+        from tesp_support.curve_and_agent.devices import BatteryModel
 
         agent = DeviceAgent(
             agent_id="test",
@@ -295,7 +295,7 @@ class TestCreateDeviceModel:
         assert isinstance(agent._device_model, BatteryModel)
 
     def test_wh_creates_wh_model(self, mock_gridlabd, mock_data_streams):
-        from tesp_support.curve_and_agent.device_models import WaterHeaterModel
+        from tesp_support.curve_and_agent.devices import WaterHeaterModel
 
         agent = DeviceAgent(
             agent_id="test",
@@ -307,7 +307,7 @@ class TestCreateDeviceModel:
         assert isinstance(agent._device_model, WaterHeaterModel)
 
     def test_ev_creates_ev_model(self, mock_gridlabd, mock_data_streams):
-        from tesp_support.curve_and_agent.device_models import EVChargerModel
+        from tesp_support.curve_and_agent.devices import EVChargerModel
 
         agent = DeviceAgent(
             agent_id="test",

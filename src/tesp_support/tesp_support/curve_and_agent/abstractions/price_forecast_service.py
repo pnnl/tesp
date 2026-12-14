@@ -34,7 +34,7 @@ to all agent functions that need forward-looking price information.
 from abc import ABC, abstractmethod
 from typing import List, Optional, Tuple
 
-from enums_and_constants import MarketType
+from ..enums_and_constants import MarketType
 
 class AbstractPriceForecastService(ABC):
     """Abstract base for the central price forecast store.

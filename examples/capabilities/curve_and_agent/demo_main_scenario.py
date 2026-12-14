@@ -16,26 +16,28 @@ The result is a runnable end-to-end simulation loop that exercises:
 from dataclasses import replace
 from typing import Any, Dict, List, Optional, Tuple
 
-from data_types import BidPoint, ClearingResult, FlexibilityEnvelope, MarketTimingParams
-from device_agent import DeviceAgent
-from enums_and_constants import (
+from tesp_support.curve_and_agent.data_types import BidPoint, ClearingResult, FlexibilityEnvelope, MarketTimingParams
+from tesp_support.curve_and_agent.device_agent import DeviceAgent
+from tesp_support.curve_and_agent.enums_and_constants import (
     DeviceType,
     MarketType,
     OperatingMode,
     PenaltyStructureType,
 )
-from data_streams import (
+from tesp_support.curve_and_agent.forecasting import (
     ContinuousForecast,
     ConstraintStream,
     DataStreamManager,
     EventForecast,
     UncertaintyModel,
 )
-from data_types import EventDefinition
-from gridlabd_interface import GridLABDInterface
-from market_agent import MarketCommunicationInterface
-from market_operator import DSOLoadEstimationEngine, MarketOperator, SupplyCurve
-from penalty_model import PenaltyModel
+from tesp_support.curve_and_agent.data_types import EventDefinition
+from tesp_support.curve_and_agent.simulators.gridlabd_interface import GridLABDInterface
+from tesp_support.curve_and_agent.markets.market_communications import MarketCommunicationInterface
+from tesp_support.curve_and_agent.markets.dso_load_engine import DSOLoadEstimationEngine
+from tesp_support.curve_and_agent.markets.legacy_market_operator import LegacyMarketOperator
+from tesp_support.curve_and_agent.markets.supply_curve import SupplyCurve
+from tesp_support.curve_and_agent.economics.penalty_model import PenaltyModel
 
 
 class MockGridLABDConnection:
@@ -54,7 +56,7 @@ class MockGridLABDConnection:
 class InProcessMarketTransport:
     """Adapter exposing submit/receive expected by MarketCommunicationInterface."""
 
-    def __init__(self, operator: MarketOperator):
+    def __init__(self, operator: LegacyMarketOperator):
         self._operator = operator
         self._pending: Dict[Tuple[str, str], ClearingResult] = {}
         self._settlements: List[Tuple[str, str]] = []
@@ -386,7 +388,7 @@ def run_demo() -> None:
         t_delivery_end=300.0,
         t_reconcile_end=600.0,
     )
-    rt_operator = MarketOperator(
+    rt_operator = LegacyMarketOperator(
         market_type=MarketType.RT_ENERGY,
         timing_params=rt_timing,
         iteration_protocol="fixed_count",
@@ -415,7 +417,7 @@ def run_demo() -> None:
         t_delivery_end=3600.0,
         t_reconcile_end=5400.0,
     )
-    da_operator = MarketOperator(
+    da_operator = LegacyMarketOperator(
         market_type=MarketType.DA_ENERGY,
         timing_params=da_timing,
         iteration_protocol="fixed_count",

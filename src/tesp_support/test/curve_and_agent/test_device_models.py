@@ -31,7 +31,7 @@ from tesp_support.curve_and_agent.data_types import (
     HVACState,
     WaterHeaterState,
 )
-from tesp_support.curve_and_agent.device_models import (
+from tesp_support.curve_and_agent.devices import (
     BatteryModel,
     EVChargerModel,
     HVACModel,

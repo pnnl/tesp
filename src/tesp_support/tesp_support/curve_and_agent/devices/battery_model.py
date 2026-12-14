@@ -148,15 +148,10 @@ Key methods:
     budget_utilization_rate                — Actual vs planned life consumption ratio.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
 
-from abstractions.device_model import AbstractDeviceModel
-from abstractions.device_state import AbstractDeviceState
-from data_types import (
-    DeviceCommand,
-    FlexibilityEnvelope,
-)
-from enums_and_constants import DeviceType
+import math
+
+from ..data_types import BatteryState, FlexibilityEnvelope
 
 class BatteryModel:
     """Model of a home battery storage system with degradation tracking.
