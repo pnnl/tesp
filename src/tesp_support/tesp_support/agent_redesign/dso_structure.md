@@ -382,58 +382,7 @@ These change results on purpose, so a regression run won't match DSO+T exactly.
 * [test_dso_entities.py](../../test/agent_redesign/test_dso_entities.py): unit tests for each entity and the clearing routine, plus parity tests against the original `DSOMarket` and `RetailMarket` for the tariff, wholesale coefficients, trial clearing, retail clearing, transformer owning cost, AMES bid conversion and price-forecast smoothing. The original classes' schedule-server client is replaced by a dummy.
 * [test_dso.py](../../test/agent_redesign/test_dso.py): the DSO container with fake participants (phase enforcement, price forecast before and after the first clearing, bid weighting, the 10:00 wholesale DA bid, measured-load correction, settlement) and with real EV agents.
 * [test_abstractions.py](../../test/agent_redesign/test_abstractions.py): the shared agent types and the `DeviceAgent` market cycle on a toy device, and the EV agent on `DeviceAgent`.
-* [examples/capabilities/agent_redesign](../../../../examples/capabilities/agent_redesign/): `prepare_case.py` writes a case with a handful of houses, each with a participating HVAC and EV on the physics stubs. `run_case.py` runs them through hourly DA and 5-minute RT markets with a `DSO`. `dashboard.py` builds an HTML dashboard of prices, load against capacity, comfort and EV charging. Moving `run_case.py` onto the `DSO` reproduced every result file of the earlier version exactly, except the first interval's RT wholesale bid (see [Measured load for the RT wholesale bid](#measured-load-for-the-rt-wholesale-bid)).
-
-
-## curve_and_agent Abstractions
-
-*The review below was written before the refactor. For what was actually used from curve_and_agent, how it was adapted and how it differs, see [abstractions_vs_curve_and_agent.md](abstractions_vs_curve_and_agent.md).*
-
-A few of these abstractions would clearly help `agent_redesign`; most of the rest belong to later stages or have already been replaced by better designs. You can't import any of them as they stand, though: they use top-level imports (`from abstractions...`, `from data_types import ...`) that fail inside `tesp_support`. Treat the folder as a reference to copy ideas from, not a dependency.
-
-**Where they helped most: the duplication between the two agent stubs.** `hvac_agent_stub.py` and `ev_agent_stub.py` each defined their own copies of the same pieces:
-- shared types: `MarketHorizon`, `ClearedInterval`, `ObservationMode`, `AmenityMetric`/`AmenityPoint`, `GridLABDConnection`;
-- the same Observer/Actuator ABC pattern;
-- an agent class with the same 12 methods (`observe`, `update`, `formulate_bid_da/rt`, `clear_rt/da`, `dispatch_da`, `apply_cleared_quantity`, `release`, …).
-
-The agent classes differed only in their forecast arguments (`weather, house` for HVAC, none for EV). That is the problem `curve_and_agent` already solved with a forecast bundle and a generic agent. These are now pulled out into `abstractions.py` (below), before water heater, battery and PV add more copies.
-
-**Verdict on each abstraction:**
-
-| Abstraction | Verdict | Why |
-|---|---|---|
-| `AbstractSimulatorInterface` | **Adapt** | Keep the rule that there is exactly one read point and one write point, but keep your split into Observer and Actuator. That split lets GridLAB-D, physics-stub and statistical observers be swapped independently, which a single read/write class can't. Drop its `GridLABDInterface`: you already found its property-name bugs. |
-| `AbstractDeviceState` | **Adapt (minimal)** | Its idea of a small common contract (`power_kw`, timestamp, source, uncertainty) is worth having on `HVACObservation`/`EVObservation`. Its concrete state classes mix measured values with configuration, which your Observation/Definition split rightly fixed. |
-| `AbstractDeviceModel` (estimate flexibility, translate power to a command) | **Adopt the shape** | This matches what your stubs already do: a flexibility model plus a controller. Make two small ABCs: `FlexibilityModel.define_flexibility(observation, definition, horizon, forecasts)` and `Controller.command(interval, cleared_kw)`. The `FlexibilityEnvelope` p50/p90/p99 fields are the hook your statistical stubs will need. |
-| `AbstractDeviceAgent` | **Adapt as a concrete base, not an ABC** | Its 11 abstract methods (ledger, reconciliation, performance logging) go beyond your two-task scope. A generic `DeviceAgent` that composes an observer, flexibility model, controller, actuator and bidder, and takes a forecast bundle, would replace both stub agent classes. |
-| `AbstractDataStreamManager`, forecasts, `AbstractUncertaintyModel` | **Partly now, the rest later** | Use a shared forecast module now (`WeatherForecast` and `HouseForecast` already need sharing). Event forecasts (EV arrivals, water draws) and σ(τ) uncertainty matter when the water heater agent and statistical stubs arrive. |
-| `AbstractPreferenceCurve` | **Superseded** | Your `preference_curve.py` is leaner and correctly keeps bid sampling in `bid_formulation`; this ABC folds bid sampling into the curve. Its bidirectional battery curve is still worth reading when you build the battery agent. |
-| `AbstractPlanningOptimizer` | **Later, and important** | This is the natural slot for DSO+T's DA optimizations (`DA_optimal_quantities`) and the cross-hour effects your stubs currently ignore (pre-cooling, battery and water-heater storage). |
-| `AbstractMarketObject` + `MarketPhase`/`IterationType` | **Design input for the DSO state machine** | The nine-phase lifecycle is a good vocabulary for the state machine both redesign docs still list as open. Reconcile it with `MarketStateMachine` before using either. |
-| `AbstractMarketCommunication` | **Later** | Worth having once agents run outside the DSO process (HELICS). Its transport contract (`submit`/`receive`) needs to be rewritten against the `mo.py` API. |
-| `AbstractMarketOperator`, `AbstractDSOLoadEstimationEngine` | **Superseded** by `mo.py`/`lse.py` | Their useful ideas are already carried over: committed flexible load (`cleared_flexible_kw`) and the metering correction (`wholesale_bid_rt`). Informational clearing rounds are the one idea not yet in `mo.py`. |
-| `FlexibilityLedger`, `PenaltyModel`, `DispatchOptimizer`, `CommandArbiter`, `PriceForecastService` | **Defer** | These exist for one device serving several products at once (energy plus regulation or reserves), with delivery penalties. DSO+T was energy-only, and adding them now would be scope creep. |
-
-### What `abstractions.py` contains
-
-Part | Contents
--- | --
-Shared types | `MarketHorizon` (now with `end`), `ClearedInterval`, `ObservationMode`, `AmenityPoint`, `GridLABDConnection`/`GridLABDWriter`, and the `DeviceObservation` protocol (`timestamp`, `source`, `uncertainty`, `power_kw`; `HVACObservation.power_kw` returns `hvac_kw`)
-Forecasts | `StepForecast` (the step-wise averaging base), `WeatherForecast` (moved from the HVAC stub; `HouseForecast` stays there, subclassing `StepForecast`), and `ForecastBundle`, whose `require(name)` names a missing forecast
-Task 1 | `Observer[Obs]`, `Actuator[Cmd]`, and `scaled_definition` (the parameter scaling both physics stubs had)
-Task 2 | `AmenityMetric` (name and unit; each device subclasses it with its own abstract methods) and `resolve_amenity_metric`; the `IntervalFlexibility` contract (`is_transactive`, plus `amenity_at` and `market_flexibility` → `bidding.Flexibility`); `DeviceFlexibility[Obs, Interval]`; `FlexibilityModel.define_flexibility(observation, definition, horizon, forecasts)`
-Control | `Controller.command(interval, cleared_kw)` and `Controller.customer_command(interval, cleared_kw=None)`: the command that leaves the device to the customer
-Agent | `DeviceAgent`: the full market cycle. The only device-specific hook is `dispatch_target` (the EV keeps it at or above Q_min). With a `planner.Planner`, DA bids come from the plan and jointly feasible box over the device's envelope.
-Multi-period flexibility | `FlexibilityEnvelope` (linear state model with power, physical and requirement limits) and `PowerCut`, from `FlexibilityModel.define_envelope`; see [agent_structure.md](agent_structure.md#multi-period-flexibility-envelope-and-planner)
-
-`HVACAgentStub` and `EVAgentStub` are now constructors on top of `DeviceAgent`. Every name the tests and example import from the stub modules still works. These calls changed:
-
-* Flexibility models take `(observation, definition, horizon, forecasts)`. The HVAC model used to take `(observation, definition, weather, house, horizon)`.
-* HVAC agent methods take a `ForecastBundle`, or use the agent's `forecasts` attribute, instead of `weather, house` arguments. That gives every agent the same signatures, so the DSO can call any of them without knowing which forecasts each one uses. Four call sites in `test_hvac_agent_stub.py` changed accordingly; no assertions changed.
-* Controllers: `HVACSetpointController.setpoints` → `command`, with the agent's old `_customer_command` → `customer_command`. `EVChargeController.setpoint` → `command`, `uncontrolled` → `customer_command`.
-* The non-transactive-interval warning now reads "leaving the device to the customer" for both devices.
-
-
+* [examples/capabilities/agent_redesign](../../../../examples/capabilities/agent_redesign/): `prepare_case.py` writes a case with a handful of houses, some with a participating HVAC and EV on the physics stubs. `run_case.py` runs them through hourly DA and 5-minute RT markets with a `DSO`. `dashboard.py` builds an HTML dashboard of prices, load against capacity, comfort and EV charging.
 
 # Market Information Flow
 

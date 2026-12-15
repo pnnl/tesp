@@ -86,6 +86,7 @@ class ObservationMode(Enum):
     # TDH: 
     #   - I assume we would support adding other enumerations?
     #   - I think of this as more binary: we have an external model that is defining the physical reality or we are using the internal model to represent that reality. Is there value in noting in code which specific implementation was used?
+    # JK: later on, this is likely to be more like a config assignment
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ class GridLABDConnection(Protocol):
     #   - Would we expect to write new versions of these kinds of classes for each external simulator used?
     #   - If this is only getting the state of the objects in GLD, I propose we call this "GridLABDReader".
     #   - Is there a reason to split the Reader and Writer into separate classes? We would expect to a single agent to be interacting with a single GLD instance, right?
-    #
+    # JK: Rename makes sense, and splitting let's someone observe without modifying, if that is useful
     def __init__(
         self,
         connection: Any,
@@ -218,6 +219,8 @@ class DeviceObservation(Protocol):
     #   - What is "uncertainty" in the context of observations?
     #   - Separating the device state from its parameters (configuration) seems like a good idea.
     #   - When implemented, how do these class parameter values get filled?
+    # JK: important for statistical stub, suggest revisit when that option is explored more
+
 
     from abc import ABC, abstractmethod
     from enums_and_constants import DeviceType
@@ -415,7 +418,10 @@ class StepForecast:
     # - No uncertainty yet (AbstractUncertaintyModel is not used yet).
     #
     # TDH: What motivated the changes from the curve_and_agent abstractions to the agent_redesign abstractions?
-    #
+    # 
+    # Agent: Market bids need the average over a market interval, which mean_over provides and point lookups don't. 
+    # A typed bundle that every agent keeps by default lets the DSO call any agent without knowing which 
+    # forecasts it uses. And nothing uses uncertainty yet, so get_uncertainty_at was dropped for now 
 
     from abc import ABC, abstractmethod
     from typing import Any, Dict, List, Optional, Tuple
