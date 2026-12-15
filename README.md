@@ -39,199 +39,58 @@ Change log:
 
 \########################################################################################################################################################################################################################################
 
+# TESP Installation – Rates Scenario Branch (Windows)
 
-
-\# Python Environment Setup – Rate Scenario Subscription Branch
-
-
-
-This document describes the Python environment used for developing and executing the TESP rate scenario subscription and options-based analysis codes.
-
-
-
-\## 1. Development Environment
-
-
-
-| Component | Version / Configuration |
-
-|---|---|
-
-| Repository | PNNL TESP |
-
-| Branch | rate\_scenario\_subscription |
-
-| Operating System | Windows |
-
-| Python | 3.10.20 |
-
-| Environment Manager | Python venv |
-
-| Package Manager | pip |
-
-
-
-\## 2. Environment Specification Files
-
-
-
-The following files are provided in the repository root:
-
-
-
-\- `requirements.txt`: Installed Python packages with pinned versions.
-
-\- `python\_version.txt`: Python version used for development.
-
-\- `installed\_packages.txt`: Human-readable package inventory.
-
-
-
-\## 3. Clone the Repository
-
-
+### 1. Create and activate Conda environment
 
 ```cmd
+conda config --add envs_dirs C:\my_envs
+conda create -p C:\my_envs\tesp_env310 python=3.10 -y
+conda activate C:\my_envs\tesp_env310
+```
 
-git clone -b rate\_scenario\_subscription --single-branch https://github.com/pnnl/tesp.git
+### 2. Install required dependencies
 
+```cmd
+conda install -c conda-forge -y numpy scipy pandas matplotlib h5py hdf5 pytables
+```
+
+### 3. Clone the TESP rates scenario branch
+
+```cmd
+cd /d "C:\Rate Ananlysis Work"
+git clone -b rates_scenario https://github.com/pnnl/tesp.git
 cd tesp
-
 ```
 
-
-
-\## 4. Prerequisites
-
-
-
-Install Python 3.10. Verify the installation:
-
-
+Verify the branch:
 
 ```cmd
-
-py -3.10 --version
-
+git branch --show-current
 ```
 
-
-
-The development environment was tested using Python 3.10.20.
-
-
-
-\## 5. Create a Virtual Environment
-
-
-
-From the repository root:
-
-
+### 4. Install TESP Support
 
 ```cmd
-
-py -3.10 -m venv tesp\_env
-
-```
-
-
-
-\## 6. Activate the Environment
-
-
-
-Windows Command Prompt:
-
-
-
-```cmd
-
-tesp\_env\\Scripts\\activate.bat
-
-```
-
-
-
-Windows PowerShell:
-
-
-
-```powershell
-
-.\\tesp\_env\\Scripts\\Activate.ps1
-
-```
-
-
-
-\## 7. Install Dependencies
-
-
-
-Upgrade pip:
-
-
-
-```cmd
-
+cd /d "C:\Rate Ananlysis Work\tesp\src\tesp_support"
 python -m pip install --upgrade pip
-
+python -m pip install -e .
+python -m pip install seaborn==0.13.2
 ```
 
-
-
-Install the required packages:
-
-
+### 5. Verify installation
 
 ```cmd
-
-python -m pip install -r requirements.txt
-
+python -c "import tesp_support, seaborn, tables, numpy, scipy, pandas, h5py; print('ok')"
 ```
 
+Expected output: `ok`
 
+### 6. Activate for future sessions
 
-\## 8. Verify Installation
-
-
+For subsequent sessions, activate the environment before running TESP scripts:
 
 ```cmd
-
-python --version
-
-python -m pip list
-
-python -m pip check
-
+conda activate C:\my_envs\tesp_env310
+cd /d "C:\Rate Ananlysis Work\tesp"
 ```
-
-
-
-The original development environment returned:
-
-
-
-```text
-
-No broken requirements found.
-
-```
-
-
-
-\## 9. Execute Python Scripts
-
-
-
-After activating the environment:
-
-
-
-```cmd
-
-tesp\_env\\Scripts\\python.exe examples/analysis/dsot/code/run\_annual\_postprocessing.py
-
-```
-
