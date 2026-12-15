@@ -1568,7 +1568,6 @@ def calculate_tier_credit(dso_num, tariff_class, tariff, total_energy):
 
 
 # ============================= #SA: OPTIONS =============================
-
 # SA: options -- multiplier ladder and billing choice.
 #   The ladder runs from 1.0 (strike = subscription price) up to
 #   OPTION_MULTIPLIER_MAX in OPTION_MULTIPLIER_STEP increments, plus one
@@ -1586,6 +1585,42 @@ OPTION_MULTIPLIER_STEP = 0.1
 OPTION_MULTIPLIER_MAX = 1.5
 OPTION_PRICE_HEADROOM = 0.01
 OPTION_BILLED_MULTIPLIER = 1.0
+
+# SA: options -- when True the trajectory and participation figures show only
+# the stepped ladder, with the capping point annotated. The cap multiplier is
+# typically an order of magnitude above the ladder and otherwise compresses
+# every informative point into the far left of the axis.
+OPTION_PLOT_LADDER_ONLY = True
+
+# SA: options -- presentation styling, applied via plt.rc_context so it
+# cannot leak into figures produced elsewhere in this module.
+PPT_STYLE = {
+    "font.size": 16,
+    "axes.titlesize": 20,
+    "axes.labelsize": 18,
+    "xtick.labelsize": 15,
+    "ytick.labelsize": 15,
+    "legend.fontsize": 15,
+    "axes.linewidth": 1.4,
+    "lines.linewidth": 2.6,
+    "lines.markersize": 9,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "savefig.facecolor": "white",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.alpha": 0.25,
+}
+PPT_COLORS = {
+    "expenses": "#D62728",
+    "flat": "#2CA02C",
+    "nonenergy": "#9467BD",
+    "option": "#4C78A8",
+    "total": "#FF7F0E",
+    "res": "#4C78A8",
+    "comm": "#FF7F0E",
+}
 
 def load_seasonal_demand_profiles(
         case_path,
@@ -1662,6 +1697,12 @@ def design_option_tariff_from_design(
         bl_demand_df,
         seasons_dict,
         sf,
+        industrial_file,          # SA: options -- bulk industrial load source
+        tariff,                   # SA: options -- fixed and demand charges
+        meter_df,                 # SA: options -- monthly max_kw and kw-hr
+        energy_sum_df,            # SA: options -- industrial demand quantity
+        months,                   # SA: options -- month labels
+        num_ind_cust,             # SA: options -- industrial customer count
         scan_multipliers=None,
         step=OPTION_MULTIPLIER_STEP,
         max_multiplier=OPTION_MULTIPLIER_MAX,
@@ -1676,16 +1717,21 @@ def design_option_tariff_from_design(
         option_price_s = multiplier * subscription_rate_s
         bill_t = market_price_t * demand_t
                  - max(market_price_t - option_price_s, 0) * baseline_demand_t
+    All other customers (non-participating residential/commercial, metered
+    industrial, and the bulk industrial load) pay flat_rate * demand_t.
 
-    All other customers (non-participating residential/commercial and
-    industrial) pay flat_rate * demand_t.
+    Revenue is reported in three parts. The option and flat energy legs vary
+    with the multiplier; the non-energy leg (fixed charges, demand charges,
+    and tier credits) does not. The non-energy leg is computed from meter_df
+    and energy_sum_df, the same sources calculate_consumer_bills uses, so the
+    coverage reported here is comparable with the surplus returned by
+    DSO_rate_making.
 
-    When scan_multipliers is None the ladder runs from 1.0 to 1.5 in
-    10-percentage-point steps, plus one capping multiplier whose strike sits
-    `headroom` dollars above the highest market price.
+    The bulk industrial load is read from industrial_file exactly as the
+    subscription design reads it: day 1, converted to kW, row 0 taken as a
+    constant kW held flat over every hour of the season.
 
-    Residential/commercial revenue is scaled by sf; industrial revenue is not.
-    All outputs are written to out_path.
+    Figures are written to a plot/ subfolder of out_path; CSVs to out_path.
 
     Returns:
         (pandas.DataFrame, dict, pandas.DataFrame): the selected design, the
@@ -1699,48 +1745,6 @@ def design_option_tariff_from_design(
     }
     total_expenses = float(sum(design["dso_expenses"][s] for s in seasons_dict))
 
-    # SA: options START -- explicit multiplier ladder
-    # Stepped ladder: 1.0 (strike = subscription price) up to max_multiplier.
-    market_max = max(float(np.asarray(market_price[s], dtype=float).max())
-                     for s in seasons_dict)
-    target_price = market_max + float(headroom)
-    min_rate = min(subscription_rates[s] for s in seasons_dict)
-    cap_multiplier = (target_price / min_rate) if min_rate > 0 else None
-
-    if scan_multipliers is None:
-        n_steps = int(round((float(max_multiplier) - 1.0) / float(step))) + 1
-        ladder = [round(1.0 + i * float(step), 6) for i in range(n_steps)]
-        if cap_multiplier is not None and cap_multiplier > ladder[-1]:
-            ladder.append(round(cap_multiplier, 6))
-        scan_multipliers = tuple(ladder)
-
-    # Ladder points excluding the cap, used by the billing-selection rules
-    ladder_only = tuple(
-        m for m in scan_multipliers
-        if cap_multiplier is None or m < cap_multiplier - 1e-9
-    )
-
-    print(f"\nDSO {dso_num}: option-price ladder")
-    print(f"  step = {step}, max = {max_multiplier}, "
-          f"headroom = ${headroom:.2f}/kWh")
-    print(f"  market price maximum = ${market_max:.6f}/kWh")
-    print(f"  capping strike       = ${target_price:.6f}/kWh")
-    for s in seasons_dict:
-        print(f"  {s}: subscription price ${subscription_rates[s]:.6f}/kWh")
-    print(f"\n  {'Multiplier':>12}{'Strike ($/kWh)':>18}{'Note':>22}")
-    print("  " + "-" * 50)
-    for m in scan_multipliers:
-        note = ""
-        if cap_multiplier is not None and abs(m - cap_multiplier) < 1e-9:
-            note = "cap: never in money"
-        elif abs(m - 1.0) < 1e-9:
-            note = "= subscription price"
-        strikes = "/".join(f"{m * subscription_rates[s]:.6f}"
-                           for s in seasons_dict)
-        print(f"  {m:>12.4f}{strikes:>18}{note:>22}")
-    print()
-    # SA: options END
-
     # ---- classify meters ----
     option_meters, flat_rc_meters, flat_industrial_meters = [], [], []
     for meter, info in metadata["billingmeters"].items():
@@ -1750,6 +1754,19 @@ def design_option_tariff_from_design(
              else flat_rc_meters).append(meter)
         elif tc == "industrial":
             flat_industrial_meters.append(meter)
+
+    # SA: options -- all industrial load is valued at the flat rate here, so a
+    # participating industrial meter would be billed the option tariff by
+    # calculate_consumer_bills while being valued as flat. Not expected in the
+    # current metadata, but assert rather than assume.
+    bad = [m for m, i in metadata["billingmeters"].items()
+           if i["tariff_class"] == "industrial" and i["cust_participating"]]
+    if bad:
+        raise ValueError(
+            f"{len(bad)} industrial meter(s) flagged cust_participating "
+            f"(first: {bad[0]}). The option design values all industrial load "
+            "at the flat rate; participating industrial would be billed "
+            "inconsistently.")
 
     # Per-class meter lists reused by the energy and settlement reporting
     class_meters = {
@@ -1768,23 +1785,152 @@ def design_option_tariff_from_design(
         "industrial": flat_industrial_meters,
     }
 
+    # ---- bulk industrial load, read exactly as the subscription design ----
+    # load_indust_data returns MW; *1000 converts to kW and row 0 of day 1 is
+    # taken as a constant kW held flat over every hour. Already at DSO scale,
+    # so never multiplied by sf. The bulk entity exists only in this file,
+    # not in metadata["billingmeters"].
+    indust_df = load_indust_data(industrial_file, range(1, 2)) * 1000
+    bulk_industrial_kw = float(indust_df.loc[0, "Bus" + dso_num])
+
+    # Hour count taken from the baseline, exactly as the subscription design
+    # does via bl_demand_df[s].shape[0]. The hourly settlement detail is built
+    # on the demand index, so the two must be the same length or the aggregate
+    # and the detail will not reconcile. A divergence means the baseline and
+    # the case cover different periods, which would also break the
+    # subscription net-deviation sum, so stop rather than continue.
+    for s in seasons_dict:
+        if bl_demand_df[s].shape[0] != demand_df[s].shape[0]:
+            raise ValueError(
+                f"Season {s}: the baseline has {bl_demand_df[s].shape[0]} "
+                f"hours but the case demand has {demand_df[s].shape[0]}. The "
+                "baseline is read from base_case_path and the demand from the "
+                "case folder; they must cover the same months and days.")
+    bulk_industrial_energy = {
+        s: bulk_industrial_kw * bl_demand_df[s].shape[0] for s in seasons_dict
+    }
+    bulk_industrial_energy_total = sum(
+        bulk_industrial_energy[s] for s in seasons_dict)
+
+    # ---- fixed, demand, and tier revenue; independent of the multiplier ----
+    # base_connection_charge has already been resolved from
+    # fixed_charge_factor to a scalar by DSO_rate_making, so it is read
+    # directly. Charges are $/month, hence the len(months) factor. R/C is
+    # scaled by sf; industrial is already at DSO scale.
+    n_months = len(months)
+    fixed_option_rc = sf * n_months * sum(
+        get_base_connection_charge(
+            tariff, dso_num, metadata["billingmeters"][m]["tariff_class"])
+        for m in option_meters)
+    fixed_flat_rc = sf * n_months * sum(
+        get_base_connection_charge(
+            tariff, dso_num, metadata["billingmeters"][m]["tariff_class"])
+        for m in flat_rc_meters)
+    fixed_industrial = (
+        get_base_connection_charge(tariff, dso_num, "industrial")
+        * n_months * num_ind_cust)
+
+    # Non-participating R/C demand charges and tier credits, from meter_df so
+    # they match calculate_consumer_bills exactly. Participating customers pay
+    # no demand charge under the option tariff.
+    demand_flat_rc = 0.0
+    tier_flat_rc = 0.0
+    for m_name in flat_rc_meters:
+        tc = metadata["billingmeters"][m_name]["tariff_class"]
+        dc = tariff["DSO_" + dso_num][tc]["demand_charge"]
+        demand_flat_rc += dc * sum(
+            meter_df.loc[(m_name, "max_kw"), mo] for mo in months)
+        tier_flat_rc += sum(
+            calculate_tier_credit(
+                dso_num, tc, tariff, meter_df.loc[(m_name, "kw-hr"), mo])
+            for mo in months)
+    demand_flat_rc *= sf
+    tier_flat_rc *= sf
+
+    # Industrial demand charge and tier credit, from energy_sum_df, which
+    # already carries the bulk load at DSO scale.
+    demand_industrial = tariff["DSO_" + dso_num]["industrial"][
+        "demand_charge"] * sum(
+        energy_sum_df.loc[("industrial", "demand_quantity"), mo]
+        for mo in months)
+    tier_industrial = sum(
+        calculate_tier_credit(
+            dso_num, "industrial", tariff,
+            energy_sum_df.loc[("industrial", "kw-hr"), mo])
+        for mo in months)
+
+    nonenergy_revenue = (
+        fixed_option_rc + fixed_flat_rc + fixed_industrial
+        + demand_flat_rc + tier_flat_rc
+        + demand_industrial + tier_industrial)
+
+    # SA: options START -- explicit multiplier ladder
+    market_max = max(float(np.asarray(market_price[s], dtype=float).max())
+                     for s in seasons_dict)
+    target_price = market_max + float(headroom)
+    min_rate = min(subscription_rates[s] for s in seasons_dict)
+    cap_multiplier = (target_price / min_rate) if min_rate > 0 else None
+    if scan_multipliers is None:
+        n_steps = int(round((float(max_multiplier) - 1.0) / float(step))) + 1
+        ladder = [round(1.0 + i * float(step), 6) for i in range(n_steps)]
+        if cap_multiplier is not None and cap_multiplier > ladder[-1]:
+            ladder.append(round(cap_multiplier, 6))
+        scan_multipliers = tuple(ladder)
+    ladder_only = tuple(
+        m for m in scan_multipliers
+        if cap_multiplier is None or m < cap_multiplier - 1e-9)
+
+    print(f"\nDSO {dso_num}: option-price ladder")
+    print(f"  fixed_charge_factor = {design.get('fixed_charge_factor')}")
+    print(f"  step = {step}, max = {max_multiplier}, "
+          f"headroom = ${headroom:.2f}/kWh")
+    print(f"  market price maximum = ${market_max:.6f}/kWh")
+    print(f"  capping strike       = ${target_price:.6f}/kWh")
+    for s in seasons_dict:
+        print(f"  {s}: subscription price ${subscription_rates[s]:.6f}/kWh")
+    print(f"\n  {'Multiplier':>12}{'Strike ($/kWh)':>18}{'Note':>22}")
+    print("  " + "-" * 50)
+    for m in scan_multipliers:
+        note = ""
+        if cap_multiplier is not None and abs(m - cap_multiplier) < 1e-9:
+            note = "cap: never in money"
+        elif abs(m - 1.0) < 1e-9:
+            note = "= subscription price"
+        strikes = "/".join(f"{m * subscription_rates[s]:.6f}"
+                           for s in seasons_dict)
+        print(f"  {m:>12.4f}{strikes:>18}{note:>22}")
+    print()
+    print(f"DSO {dso_num}: non-energy revenue ${nonenergy_revenue:,.2f}")
+    print(f"  option fixed      ${fixed_option_rc:,.0f}")
+    print(f"  flat R/C fixed    ${fixed_flat_rc:,.0f}")
+    print(f"  industrial fixed  ${fixed_industrial:,.0f}")
+    print(f"  flat R/C demand   ${demand_flat_rc:,.0f}")
+    print(f"  industrial demand ${demand_industrial:,.0f}")
+    print(f"  tier credits      ${tier_flat_rc + tier_industrial:,.0f}")
+    print(f"  bulk industrial   {bulk_industrial_kw:,.1f} kW, "
+          f"{bulk_industrial_energy_total:,.0f} kWh/yr")
+    print()
+    # SA: options END
+
     # ---- precompute per-season arrays ----
     price, option_demand, option_volume = {}, {}, {}
     flat_rc_energy = 0.0
-    flat_industrial_energy = 0.0
+    flat_industrial_metered_energy = 0.0
     for s in seasons_dict:
         index = demand_df[s].index
         price[s] = np.asarray(market_price[s], dtype=float)[:, None]
         option_demand[s] = demand_df[s].loc[index, option_meters].to_numpy(float)
         option_volume[s] = bl_demand_df[s].loc[index, option_meters].to_numpy(float)
         flat_rc_energy += float(
-            demand_df[s].loc[index, flat_rc_meters].to_numpy(float).sum()
-        )
-        flat_industrial_energy += float(
-            demand_df[s].loc[index, flat_industrial_meters].to_numpy(float).sum()
-        )
+            demand_df[s].loc[index, flat_rc_meters].to_numpy(float).sum())
+        flat_industrial_metered_energy += float(
+            demand_df[s].loc[index, flat_industrial_meters].to_numpy(float).sum())
 
-    # ---- flat-rate revenue does not depend on the multiplier ----
+    # SA: options -- metered (street-light scale) plus bulk industrial
+    flat_industrial_energy = (
+        flat_industrial_metered_energy + bulk_industrial_energy_total)
+
+    # ---- flat-rate energy revenue does not depend on the multiplier ----
     flat_revenue = (
             sf * flat_rate * flat_rc_energy + flat_rate * flat_industrial_energy
     )
@@ -1795,13 +1941,10 @@ def design_option_tariff_from_design(
             option_price = float(multiplier) * subscription_rates[s]
             payoff = np.maximum(price[s] - option_price, 0.0)
             revenue += float(
-                (price[s] * option_demand[s] - payoff * option_volume[s]).sum()
-            )
+                (price[s] * option_demand[s] - payoff * option_volume[s]).sum())
         return sf * revenue
 
     # ---- per-class annual energy at DSO scale; fixed across multipliers ----
-    # Residential and commercial are scaled by sf; industrial is already at
-    # DSO scale in the source data.
     energy_by_class = {}
     for label in ("residential", "commercial"):
         all_cols = [m for m in metadata["billingmeters"]
@@ -1810,23 +1953,20 @@ def design_option_tariff_from_design(
             float(demand_df[s]
                   .loc[:, [c for c in all_cols if c in demand_df[s].columns]]
                   .to_numpy(float).sum())
-            for s in seasons_dict
-        )
+            for s in seasons_dict)
     for label in ("residential_participating", "commercial_participating"):
         energy_by_class[label] = sf * sum(
             float(demand_df[s]
                   .loc[:, [c for c in class_meters[label]
                            if c in demand_df[s].columns]]
                   .to_numpy(float).sum())
-            for s in seasons_dict
-        )
+            for s in seasons_dict)
     energy_by_class["industrial"] = sum(
         float(demand_df[s]
               .loc[:, [c for c in class_meters["industrial"]
                        if c in demand_df[s].columns]]
               .to_numpy(float).sum())
-        for s in seasons_dict
-    )
+        for s in seasons_dict) + bulk_industrial_energy_total
 
     def settlement_detail(multiplier):
         """Hourly settlement detail. For each hour and customer class, reports
@@ -1841,6 +1981,13 @@ def design_option_tariff_from_design(
         Note that energy_at_market_price_kwh is signed: it is negative in
         in-the-money hours where demand falls below baseline, which reflects
         the customer being paid for consuming less than their baseline.
+
+        This is an energy-only view. Fixed charges, demand charges, and tier
+        credits are held in nonenergy_revenue and are not represented here.
+
+        SA: options -- the bulk industrial load is emitted as its own
+        'industrial_bulk' class. It is not a GLM billing meter, so it would
+        otherwise be missing and the hourly sum would not reconcile.
         """
         frames = []
         for s in seasons_dict:
@@ -1904,26 +2051,46 @@ def design_option_tariff_from_design(
                     "revenue": flat_rate * d,
                 }))
 
+            # SA: options START -- bulk industrial load, flat-rate settlement.
+            # Not a GLM billing meter, so it must be emitted explicitly.
+            # Constant kW in every hour; already at DSO scale (no sf).
+            if bulk_industrial_kw != 0.0:
+                d = np.full(n, bulk_industrial_kw)
+                frames.append(pd.DataFrame({
+                    "time": times,
+                    "season": s,
+                    "customer_class": "industrial_bulk",
+                    "settlement_basis": "flat",
+                    "market_price": mp,
+                    "option_price": np.nan,
+                    "in_the_money": False,
+                    "demand_kwh": d,
+                    "baseline_kwh": np.nan,
+                    "energy_at_option_price_kwh": np.zeros(n),
+                    "energy_at_market_price_kwh": np.zeros(n),
+                    "energy_at_flat_rate_kwh": d,
+                    "revenue": flat_rate * d,
+                }))
+            # SA: options END
+
         return (pd.concat(frames, ignore_index=True)
                 .sort_values(["time", "customer_class"])
                 .reset_index(drop=True))
 
     # ---- evaluate the specified multipliers ----
     trajectory = []
-    participation = []          # per-multiplier, per-class settlement stats
-
+    participation = []
     for candidate in scan_multipliers:
         opt_rev = option_revenue(candidate)
-        total_rev = opt_rev + flat_revenue
-
+        total_rev = opt_rev + flat_revenue + nonenergy_revenue
         detail = settlement_detail(candidate)
 
-        # The hourly detail must reconcile to the aggregate revenue
-        recon = float(detail["revenue"].sum())
+        # The hourly detail is energy-only, so the non-energy leg is added
+        # back before comparing with the aggregate.
+        recon = float(detail["revenue"].sum()) + nonenergy_revenue
         if abs(recon - total_rev) > max(1.0, 1e-9 * abs(total_rev)):
             print(f"  WARNING multiplier {candidate:.2f}: hourly detail "
                   f"${recon:,.2f} does not match aggregate ${total_rev:,.2f}")
-
         if save and save_settlement_detail:
             detail.to_csv(
                 os.path.join(
@@ -1931,7 +2098,6 @@ def design_option_tariff_from_design(
                     f"DSO_{dso_num}_option_settlement_mult{candidate:.2f}.csv"),
                 index=False,
             )
-
         opt_capped = float(detail["energy_at_option_price_kwh"].sum())
         opt_market = float(detail["energy_at_market_price_kwh"].sum())
 
@@ -1941,17 +2107,14 @@ def design_option_tariff_from_design(
                               * detail["energy_at_option_price_kwh"],
                               0.0)
         detail_rev_market = detail["revenue"].to_numpy(float) - rev_option
-
         rc_classes = ["residential_participating", "commercial_participating",
                       "residential_nonparticipating",
                       "commercial_nonparticipating"]
         part_classes = ["residential_participating",
                         "commercial_participating"]
-
         is_rc = detail["customer_class"].isin(rc_classes)
         rc_rev = float(detail.loc[is_rc, "revenue"].sum())
         rc_energy = float(detail.loc[is_rc, "demand_kwh"].sum())
-
         is_part = detail["customer_class"].isin(part_classes)
         part_rev = float(detail.loc[is_part, "revenue"].sum())
         part_energy = float(detail.loc[is_part, "demand_kwh"].sum())
@@ -2003,8 +2166,10 @@ def design_option_tariff_from_design(
 
         row = {
             "multiplier": float(candidate),
+            "fixed_charge_factor": design.get("fixed_charge_factor"),
             "option_revenue_M": opt_rev / 1e6,
             "flat_revenue_M": flat_revenue / 1e6,
+            "nonenergy_revenue_M": nonenergy_revenue / 1e6,
             "total_revenue_M": total_rev / 1e6,
             "dso_expenses_M": total_expenses / 1e6,
             "expense_coverage_percent": 100.0 * total_rev / total_expenses,
@@ -2015,6 +2180,9 @@ def design_option_tariff_from_design(
             "commercial_participating_energy_kwh":
                 energy_by_class["commercial_participating"],
             "industrial_energy_kwh": energy_by_class["industrial"],
+            "industrial_metered_energy_kwh": flat_industrial_metered_energy,
+            "industrial_bulk_energy_kwh": bulk_industrial_energy_total,
+            "bulk_industrial_kw": bulk_industrial_kw,
             "energy_settled_at_option_price_kwh": opt_capped,
             "energy_settled_at_market_price_kwh": opt_market,
             "option_capped_share_percent": (
@@ -2054,22 +2222,22 @@ def design_option_tariff_from_design(
                   f"{r['pct_of_participating_rc_revenue']:>10.1f}")
     print("=" * 100 + "\n")
 
-    print("\n" + "=" * 86)
+    print("\n" + "=" * 100)
     print(f"DSO {dso_num}: REVENUE VERSUS OPTION MULTIPLIER (MILLIONS OF DOLLARS)")
-    print("=" * 86)
-    print(f"{'Multiplier':<12}{'Option':>14}{'Flat':>14}"
+    print("=" * 100)
+    print(f"{'Multiplier':<12}{'Option':>14}{'Flat':>14}{'NonEnergy':>14}"
           f"{'Total':>14}{'Expenses':>14}{'Coverage':>14}")
-    print("-" * 86)
+    print("-" * 100)
     for _, r in trajectory_df.iterrows():
         print(f"{r['multiplier']:<12.2f}{r['option_revenue_M']:>14,.1f}"
-              f"{r['flat_revenue_M']:>14,.1f}{r['total_revenue_M']:>14,.1f}"
+              f"{r['flat_revenue_M']:>14,.1f}"
+              f"{r['nonenergy_revenue_M']:>14,.1f}"
+              f"{r['total_revenue_M']:>14,.1f}"
               f"{r['dso_expenses_M']:>14,.1f}"
               f"{r['expense_coverage_percent']:>13.2f}%")
-    print("=" * 86 + "\n")
+    print("=" * 100 + "\n")
 
-        # ---- select the multiplier to bill, with no search ----
-    # SA: options -- the billed multiplier is chosen explicitly so the result
-    # is traceable. The full ladder is retained in the trajectory outputs.
+    # ---- select the multiplier to bill, with no search ----
     def coverage_at(m):
         row = trajectory_df[
             np.isclose(trajectory_df["multiplier"], m, atol=1e-9)]
@@ -2078,7 +2246,6 @@ def design_option_tariff_from_design(
 
     rule = str(billed_multiplier).strip().lower() \
         if isinstance(billed_multiplier, str) else None
-
     if rule is None:
         multiplier = float(billed_multiplier)
         selection_rule = f"explicit ({multiplier:.4f})"
@@ -2102,10 +2269,7 @@ def design_option_tariff_from_design(
               "is out of the money in every hour, so the baseline volume "
               "does not affect any bill.")
     elif rule == "min_recovering":
-        recovering = [
-            m for m in ladder_only
-            if coverage_at(m) >= 100.0
-        ]
+        recovering = [m for m in ladder_only if coverage_at(m) >= 100.0]
         if recovering:
             multiplier = float(min(recovering))
             selection_rule = f"min_recovering ({multiplier:.4f})"
@@ -2122,10 +2286,10 @@ def design_option_tariff_from_design(
             f"'cap', or 'min_recovering'; got {billed_multiplier!r}")
 
     selected_option_revenue = option_revenue(multiplier)
-    total_revenue = selected_option_revenue + flat_revenue
+    total_revenue = (
+        selected_option_revenue + flat_revenue + nonenergy_revenue)
     option_prices = {s: multiplier * subscription_rates[s] for s in seasons_dict}
 
-    # Warn when the chosen strike leaves the option permanently worthless
     for s in seasons_dict:
         season_max = float(np.asarray(market_price[s], dtype=float).max())
         if option_prices[s] >= season_max:
@@ -2141,10 +2305,21 @@ def design_option_tariff_from_design(
         "market_price_max": market_max,
         "target_strike": target_price,
         "flat_rate": flat_rate,
+        "fixed_charge_factor": design.get("fixed_charge_factor"),
         "option_revenue": selected_option_revenue,
         "flat_revenue": flat_revenue,
+        "nonenergy_revenue": nonenergy_revenue,
+        "fixed_option_rc": fixed_option_rc,
+        "fixed_flat_rc": fixed_flat_rc,
+        "fixed_industrial": fixed_industrial,
+        "demand_flat_rc": demand_flat_rc,
+        "demand_industrial": demand_industrial,
+        "tier_credit_total": tier_flat_rc + tier_industrial,
         "flat_rc_energy": flat_rc_energy,
         "flat_industrial_energy": flat_industrial_energy,
+        "industrial_metered_energy_kwh": flat_industrial_metered_energy,
+        "industrial_bulk_energy_kwh": bulk_industrial_energy_total,
+        "bulk_industrial_kw": bulk_industrial_kw,
         "total_revenue": total_revenue,
         "dso_expenses": total_expenses,
         "revenue_difference": total_revenue - total_expenses,
@@ -2159,7 +2334,7 @@ def design_option_tariff_from_design(
         "commercial_participating_energy_kwh":
             energy_by_class["commercial_participating"],
         "industrial_energy_kwh": energy_by_class["industrial"],
-                "billed_multiplier_rule": selection_rule,
+        "billed_multiplier_rule": selection_rule,
         "billed_multiplier_setting": str(billed_multiplier),
     }
     for s in seasons_dict:
@@ -2176,6 +2351,7 @@ def design_option_tariff_from_design(
     print(f"Flat rate:          ${flat_rate:.6f}/kWh")
     print(f"Option revenue:     ${selected_option_revenue:,.2f}")
     print(f"Flat revenue:       ${flat_revenue:,.2f}")
+    print(f"Non-energy revenue: ${nonenergy_revenue:,.2f}")
     print(f"Total revenue:      ${total_revenue:,.2f}")
     print(f"DSO expenses:       ${total_expenses:,.2f}")
     print(f"Revenue difference: ${results['revenue_difference']:,.2f}")
@@ -2185,77 +2361,92 @@ def design_option_tariff_from_design(
     results_df = pd.DataFrame([results])
 
     if save:
+        # SA: options -- figures go in a plot/ subfolder; CSVs in out_path
+        plot_path = os.path.join(out_path, "plot")
+        os.makedirs(plot_path, exist_ok=True)
+
         trajectory_df.to_csv(
             os.path.join(out_path,
                          f"DSO_{dso_num}_option_multiplier_trajectory.csv"),
-            index=False,
-        )
+            index=False)
         results_df.to_csv(
             os.path.join(out_path, f"DSO_{dso_num}_option_tariff_design.csv"),
-            index=False,
-        )
-
-        # ---- trajectory plot ----
-        fig, ax = plt.subplots(figsize=(10, 6))
-        for col, color, marker, label in [
-            ("dso_expenses_M", "red", "o", "DSO expenses"),
-            ("flat_revenue_M", "tab:green", "s", "Flat revenue"),
-            ("option_revenue_M", "tab:blue", "^", "Option revenue"),
-            ("total_revenue_M", "tab:orange", "d", "Option + flat revenue"),
-        ]:
-            ax.plot(trajectory_df["multiplier"], trajectory_df[col],
-                    color=color, marker=marker, linewidth=1.8,
-                    linestyle="--" if col == "dso_expenses_M" else "-",
-                    label=label)
-        ax.set_xlabel("Option-price multiplier")
-        ax.set_ylabel("Annual amount ($M)")
-        ax.set_title(f"DSO {dso_num}: Revenue versus option multiplier")
-        ax.grid(alpha=0.3)
-        ax.legend()
-        fig.tight_layout()
-        fig.savefig(os.path.join(
-            out_path, f"DSO_{dso_num}_option_multiplier_trajectory.png"), dpi=300)
-        plt.close(fig)
-
-        # ---- settlement participation CSV and figure ----
+            index=False)
         participation_df.to_csv(
-            os.path.join(out_path,
-                         f"DSO_{dso_num}_option_participation.csv"),
-            index=False,
-        )
+            os.path.join(out_path, f"DSO_{dso_num}_option_participation.csv"),
+            index=False)
 
-        fig, axes = plt.subplots(2, 2, figsize=(15, 9))
-        style = {"residential_participating": ("tab:blue", "o"),
-                 "commercial_participating": ("tab:orange", "s")}
-        for ax, col, title, ylab in [
-            (axes[0, 0], "pct_hours_at_option_price",
-             "Hours settled at the option price", "% of hours"),
-            (axes[0, 1], "pct_energy_at_option_price",
-             "Energy settled at the option price", "% of class energy"),
-            (axes[1, 0], "pct_revenue_at_option_price",
-             "Revenue collected at the option price", "% of class revenue"),
-            (axes[1, 1], "pct_of_participating_rc_revenue",
-             "Class share of participating R/C revenue",
-             "% of participating R/C revenue"),
-        ]:
-            for cls, (color, marker) in style.items():
-                s = participation_df[participation_df["customer_class"] == cls]
-                if s.empty:
-                    continue
-                ax.plot(s["multiplier"], s[col], color=color, marker=marker,
-                        linewidth=1.8, label=cls.replace("_", " "))
+        #Restrict the x-axis to the stepped ladder. The cap multiplier is
+        # typically an order of magnitude higher and otherwise compresses
+        # every informative point into the far left.
+        if OPTION_PLOT_LADDER_ONLY and ladder_only:
+            hi = max(ladder_only) + 1e-9
+            traj_plot = trajectory_df[trajectory_df["multiplier"] <= hi]
+            part_plot = participation_df[participation_df["multiplier"] <= hi]
+        else:
+            traj_plot, part_plot = trajectory_df, participation_df
+
+        with plt.rc_context(PPT_STYLE):
+            # ---- figure 1: revenue versus multiplier ----
+            fig, ax = plt.subplots(figsize=(14, 8))
+            for col, key, marker, label in [
+                ("dso_expenses_M", "expenses", "o", "DSO expenses"),
+                ("flat_revenue_M", "flat", "s", "Flat energy revenue"),
+                ("nonenergy_revenue_M", "nonenergy", "v",
+                 "Fixed + demand revenue"),
+                ("option_revenue_M", "option", "^", "Option energy revenue"),
+                ("total_revenue_M", "total", "D", "Total revenue"),
+            ]:
+                ax.plot(traj_plot["multiplier"], traj_plot[col],
+                        color=PPT_COLORS[key], marker=marker,
+                        linestyle="--" if col == "dso_expenses_M" else "-",
+                        label=label)
             ax.set_xlabel("Option-price multiplier")
-            ax.set_ylabel(ylab)
-            ax.set_title(title)
-            ax.grid(alpha=0.3)
-            ax.legend(fontsize=9)
-        fig.suptitle(f"DSO {dso_num}: option settlement vs multiplier",
-                     fontsize=14)
-        fig.tight_layout()
-        fig.savefig(os.path.join(
-            out_path, f"DSO_{dso_num}_option_participation.png"),
-            dpi=300, bbox_inches="tight")
-        plt.close(fig)
+            ax.set_ylabel("Annual amount ($M)")
+            ax.set_title(f"DSO {dso_num}: revenue versus option multiplier",
+                         pad=42)
+            ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.005),
+                      frameon=False)
+            
+            fig.tight_layout()
+            fig.savefig(os.path.join(
+                plot_path,
+                f"DSO_{dso_num}_option_multiplier_trajectory.png"),
+                dpi=200, bbox_inches="tight")
+            plt.close(fig)
+
+            # ---- figure 2: settlement participation ----
+            fig, axes = plt.subplots(2, 2, figsize=(18, 11))
+            style = {"residential_participating": (PPT_COLORS["res"], "o"),
+                     "commercial_participating": (PPT_COLORS["comm"], "s")}
+            for ax, col, title, ylab in [
+                (axes[0, 0], "pct_hours_at_option_price",
+                 "Hours settled at the option price", "% of hours"),
+                (axes[0, 1], "pct_energy_at_option_price",
+                 "Energy settled at the option price", "% of class energy"),
+                (axes[1, 0], "pct_revenue_at_option_price",
+                 "Revenue collected at the option price",
+                 "% of class revenue"),
+                (axes[1, 1], "pct_of_participating_rc_revenue",
+                 "Class share of participating R/C revenue",
+                 "% of participating R/C revenue"),
+            ]:
+                for cls, (color, marker) in style.items():
+                    s = part_plot[part_plot["customer_class"] == cls]
+                    if s.empty:
+                        continue
+                    ax.plot(s["multiplier"], s[col], color=color,
+                            marker=marker,
+                            label=cls.replace("_", " ").title())
+                ax.set_xlabel("Option-price multiplier")
+                ax.set_ylabel(ylab)
+                ax.set_title(title)
+                ax.legend(framealpha=0.9)
+            fig.tight_layout()
+            fig.savefig(os.path.join(
+                plot_path, f"DSO_{dso_num}_option_participation.png"),
+                dpi=200, bbox_inches="tight")
+            plt.close(fig)
 
         # ---- annual diagnostics ----
         annual_rows = []
@@ -2270,24 +2461,18 @@ def design_option_tariff_from_design(
                 "option_payoff": np.maximum(mp - option_prices[s], 0.0),
                 "option_load": option_demand[s].sum(axis=1),
             }))
-        annual_df = (
-            pd.concat(annual_rows, ignore_index=True)
-            .sort_values("time")
-            .reset_index(drop=True)
-        )
+        annual_df = (pd.concat(annual_rows, ignore_index=True)
+                     .sort_values("time").reset_index(drop=True))
         annual_df.to_csv(
             os.path.join(out_path, f"DSO_{dso_num}_option_diagnostics.csv"),
-            index=False,
-        )
+            index=False)
 
         # Reindex onto a continuous hourly axis so any missing hours break the
         # line rather than being bridged by a straight segment
         plot_df = annual_df.set_index("time").reindex(
             pd.date_range(annual_df["time"].min(),
-                          annual_df["time"].max(), freq="h")
-        )
+                          annual_df["time"].max(), freq="h"))
 
-        # Report how often the option is in the money
         for s in seasons_dict:
             sub = annual_df[annual_df["season"] == s]
             share = 100.0 * float((sub["market_price"]
@@ -2296,58 +2481,53 @@ def design_option_tariff_from_design(
                   f"in {share:.1f}% of hours "
                   f"(option ${option_prices[s]:.6f}/kWh)")
 
-        fig = plt.figure(figsize=(16, 11))
-        gs = fig.add_gridspec(2, 2)
-        ax0 = fig.add_subplot(gs[0, :])
-        ax1 = fig.add_subplot(gs[1, 0])
-        ax2 = fig.add_subplot(gs[1, 1])
+        with plt.rc_context(PPT_STYLE):
+            # ---- figure 3: market price versus strike ----
+            fig, ax = plt.subplots(figsize=(16, 8))
+            ax.plot(plot_df.index, plot_df["market_price"],
+                    linewidth=0.9, color=PPT_COLORS["option"], alpha=0.85,
+                    label="Market price")
+            ax.plot(plot_df.index, plot_df["option_price"],
+                    color=PPT_COLORS["expenses"], drawstyle="steps-post",
+                    label="Option strike (seasonal)")
+            ax.plot(plot_df.index, plot_df["subscription_rate"],
+                    color=PPT_COLORS["flat"], linestyle="--",
+                    drawstyle="steps-post",
+                    label="Subscription rate (seasonal)")
+            cols = ["market_price", "option_price", "subscription_rate"]
+            vals = plot_df[cols].to_numpy(dtype=float)
+            y_hi = float(np.nanpercentile(vals, 99.5))
+            y_lo = float(np.nanmin(vals))
+            pad = 0.06 * max(y_hi - y_lo, 1e-9)
+            # Do not anchor at zero: the price band is narrow and far from
+            # zero, so a zero floor wastes most of the axis.
+            ax.set_ylim(y_lo - pad, y_hi + pad)
+            true_max = float(np.nanmax(vals))
+            if true_max > y_hi:
+                # Escape the dollar signs or matplotlib parses them as
+                # mathtext delimiters and swallows them.
+                ax.text(0.99, 0.95,
+                        f"axis cropped at \\${y_hi:.3f}/kWh; "
+                        f"peak \\${true_max:.3f}/kWh",
+                        transform=ax.transAxes, ha="right", va="top",
+                        fontsize=14,
+                        bbox=dict(boxstyle="round,pad=0.4",
+                                  facecolor="#FFF8DC", edgecolor="gray"))
+            ax.set_xlabel("Time")
+            ax.set_ylabel("Price ($/kWh)")
+            ax.set_title(f"DSO {dso_num}: market price versus option strike "
+                         f"(multiplier {multiplier:.2f})")
+            ax.legend(ncol=3, loc="upper left", framealpha=0.9)
+            fig.tight_layout()
+            fig.savefig(os.path.join(
+                plot_path, f"DSO_{dso_num}_option_price_vs_market.png"),
+                dpi=200, bbox_inches="tight")
+            plt.close(fig)
 
-        ax0.plot(plot_df.index, plot_df["market_price"],
-                 linewidth=0.6, color="tab:blue", label="Market price")
-        ax0.plot(plot_df.index, plot_df["option_price"],
-                 linewidth=1.8, color="red", drawstyle="steps-post",
-                 label="Option price (seasonal)")
-        ax0.plot(plot_df.index, plot_df["subscription_rate"],
-                 linewidth=1.5, color="green", linestyle="--",
-                 drawstyle="steps-post", label="Subscription rate (seasonal)")
-        ax0.set_title(f"DSO {dso_num}: market price and option price, full year "
-                      f"(multiplier = {multiplier:.3f})")
-        ax0.set_xlabel("Time")
-        ax0.set_ylabel("$/kWh")
-        ax0.grid(alpha=0.3)
-        ax0.legend(ncol=3, fontsize=9)
-
-        ax1.hist(annual_df["market_price"], bins=80, density=True,
-                 alpha=0.75, edgecolor="black")
-        for s, color in zip(seasons_dict,
-                            ["red", "darkorange", "purple", "brown"]):
-            ax1.axvline(option_prices[s], color=color, linewidth=1.5,
-                        label=f"{s} option price")
-        ax1.set_title("Annual market-price probability density")
-        ax1.set_xlabel("Market price ($/kWh)")
-        ax1.set_ylabel("Probability density")
-        ax1.grid(alpha=0.3)
-        ax1.legend(fontsize=9)
-
-        ldc = np.sort(annual_df["option_load"].to_numpy(float))[::-1]
-        exceedance = 100.0 * np.arange(1, len(ldc) + 1) / len(ldc)
-        ax2.plot(exceedance, ldc, linewidth=1.3, color="tab:blue")
-        ax2.set_title("Participating R/C annual load-duration curve")
-        ax2.set_xlabel("Percentage of time load is exceeded (%)")
-        ax2.set_ylabel("Aggregate load (kW)")
-        ax2.grid(alpha=0.3)
-
-        fig.suptitle(f"DSO {dso_num}: option design diagnostics", fontsize=14)
-        fig.tight_layout()
-        fig.savefig(os.path.join(out_path,
-                                 f"DSO_{dso_num}_option_diagnostics.png"),
-                    dpi=300, bbox_inches="tight")
-        plt.close(fig)
-
-        print(f"Option design outputs written to:\n{out_path}\n")
+        print(f"Option design CSVs written to:\n{out_path}")
+        print(f"Option design figures written to:\n{plot_path}\n")
 
     return results_df, option_prices, trajectory_df
-
 # =========================== #SA: END OPTIONS ===========================
 
 def calculate_tariff_prices(
@@ -2366,7 +2546,8 @@ def calculate_tariff_prices(
     trans_cost_balance_method=None,
     include_RT=True,
     bl_demand_df_multiplier=1.0, #SA
-    mult_case='time_varying',  #SA
+    mult_case='time_varying',  #SA,
+    fixed_charge_factor=0,  #SA: options -- recorded in the design artifact
 ):
     """Determines the prices that ensure enough revenue is collected to recover the 
     DSO's expenses.
@@ -3429,6 +3610,7 @@ def calculate_tariff_prices(
             "created": str(datetime.datetime.now()),
             "mult_case": mult_case,
             "bl_demand_df_multiplier": float(bl_demand_df_multiplier),
+            "fixed_charge_factor": str(fixed_charge_factor),  #SA: options
             "price_units": "$/kWh",
             "seasons": {s: list(seasons_dict[s]) for s in seasons_dict},
             "flat_rate": float(prices["flat_rate"]),
@@ -3651,6 +3833,12 @@ def calculate_tariff_prices(
                 bl_demand_df,
                 seasons_dict,
                 sf,
+                industrial_file, 
+                tariff,            
+                meter_df,          
+                energy_sum_df,    
+                months,           
+                num_ind_cust,     
                 scan_multipliers=None,
                 step=OPTION_MULTIPLIER_STEP,
                 max_multiplier=OPTION_MULTIPLIER_MAX,
@@ -4404,7 +4592,8 @@ def DSO_rate_making(
         trans_cost_balance_method,
         include_RT,
         bl_demand_df_multiplier=bl_demand_df_multiplier,  #SA
-        mult_case=mult_case  # SA
+        mult_case=mult_case,  # SA
+        fixed_charge_factor=fixed_charge_factor,  #SA: options
     )
 
     # Update the price datasets accordingly

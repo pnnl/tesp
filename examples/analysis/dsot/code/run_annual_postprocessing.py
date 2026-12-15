@@ -569,16 +569,23 @@ def batch_process():
     run_base = True
     run_annual_postprocessing(case_list, base_case_path, demand_case_path, run_base)
 
-#SA: This function calculates the fixed charges for all factors and stores them in a JSON file. The formula used is:
-# charge = transactive_fixed_charge + (factor * energy_sales * transactive_rate) /(12 * num_customers)
-def calculate_and_store_fixed_charges(metadata_path, factors, rate_scenario="subscription"):
+#SA: This function calculates the fixed charges for all factors and stores them
+# in a tariff JSON. The formula used is:
+# charge = transactive_fixed_charge + (factor * energy_sales * transactive_rate)
+#          / (12 * num_customers)
+def calculate_and_store_fixed_charges(metadata_path, factors, tariff_file_name):
     """
     Calculate fixed charges for all factors and store in JSON once.
     Formula: charge = transactive_fixed_charge + (factor*energy_sales*transactive_rate)/(12*num_customers)
+
+    tariff_file_name must be the file DSO_rate_making will actually read, i.e.
+    'rate_case_values_' + case_name + '.json'. Writing to any other file leaves
+    base_connection_charge as a scalar in the file that is read, and
+    fixed_charge_factor is then silently ignored.
     """
-    
+
     transactive_fixed_charge = 10.0  # Base fixed charge in $/month
-    
+
     # Data from table
     data = {
         "residential": {
@@ -597,65 +604,124 @@ def calculate_and_store_fixed_charges(metadata_path, factors, rate_scenario="sub
             "energy_sales": 19_205_124_825,
         },
     }
-    
+
     # Factors to test
     factor_list = factors
-    
+
     # Load tariff
-    file_name = f"rate_case_values_Sub.json"
-    tariff = pt.load_json(metadata_path, file_name, False)
-    
+    tariff = pt.load_json(metadata_path, tariff_file_name, False)
+
     # Create base_connection_charge dict for each customer class
     for cust_class in ["residential", "commercial", "industrial"]:
         tariff["DSO_1"][cust_class]["base_connection_charge"] = {}
-        
+
         for factor in factor_list:
             num_cust = data[cust_class]["total_customers"]
             energy = data[cust_class]["energy_sales"]
             rate = data[cust_class]["transactive_rate"]
-            
+
             charge = transactive_fixed_charge + (factor * energy * rate) / (12 * num_cust)
             tariff["DSO_1"][cust_class]["base_connection_charge"][str(factor)] = charge
-    
+
     # Write to JSON
-    tariff_file = os.path.join(metadata_path, file_name)
+    tariff_file = os.path.join(metadata_path, tariff_file_name)
     with open(tariff_file, 'w') as f:
         json.dump(tariff, f, indent=2)
-    
+
     # Print summary
     print("\n" + "="*80)
     print("FIXED CHARGES STORED IN JSON")
     print("="*80)
     print(f"File: {tariff_file}\n")
-    
+
     print(f"{'Factor':<15}", end="")
     for cust_class in ["residential", "commercial", "industrial"]:
         print(f"{cust_class:<20}", end="")
     print()
     print("-" * 80)
-    
+
     for factor in factor_list:
         print(f"{factor:<15}", end="")
         for cust_class in ["residential", "commercial", "industrial"]:
             charge = tariff["DSO_1"][cust_class]["base_connection_charge"][str(factor)]
             print(f"${charge:<19.2f}", end="")
         print()
-    
+
     print("="*80 + "\n")
-    
+
     return factor_list
 
 #SA: Fixed Factor Dict End
+
+
+# SA: Must match the case_name assignment inside run_annual_postprocessing,
+# because DSO_rate_making builds its tariff filename as
+# 'rate_case_values_' + case_name + '.json'. If these drift, the fixed charges
+# are written to one file and read from another.
+CASE_NAME_MAP = {
+    "flat": "Flat",
+    "dsot": "DSOT",
+    "tou": "TOU",
+    "transactive": "RandD",
+    "subscription": "Sub",
+    "options": "Options",
+}
+
+
+def _case_name_for(case):
+    """Resolve the case_name that run_annual_postprocessing will assign."""
+    for path, name in [
+        (flat_path, "Flat"),
+        (DSOT_path, "DSOT"),
+        (TOU_path, "TOU"),
+        (transactive_path, "RandD"),
+        (subscription_path, "Sub"),
+        (options_path, "Options"),
+    ]:
+        if case == path:
+            return name
+    raise ValueError(
+        f"No case_name is defined for '{case}'. Add it here and to the "
+        "case_name block in run_annual_postprocessing.")
+
+
 def one_process():
-    case = subscription_path  # flat_path, subscription_path, options_path, transactive_path
+    case = options_path  # flat_path, subscription_path, options_path, transactive_path
     base_case_path = flat_path
     demand_case_path = flat_path
     run_base = False
 
-    bl_mult_list = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2] #[0.4, 0.8, 1.0]
-    mult_case_list = ["time_varying", "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class", "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type"]
-   
-    fixed_charge_factor_list = [0] #[0, 0.5, 1.0]
+    # bl_mult_list = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2] #[0.4, 0.8, 1.0]
+    bl_mult_list = [0.4]  #
+    mult_case_list = ["yearly_tariff_class"]  #
+    # mult_case_list = ["yearly_tariff_class", "time_varying", "monthly_tariff_class", "seasonal_tariff_class", "yearly_tariff_class", "monthly_tariff_class_building_type", "seasonal_tariff_class_building_type", "yearly_tariff_class_building_type"]
+    fixed_charge_factor_list = [0, 0.1,0.2, 0.3,0.4, 0.5, 0.6,0.7,0.8,0.9,1.0] #[0, 0.5, 1.0]
+    # fixed_charge_factor_list = [0]
+
+    # SA: The tariff file DSO_rate_making will read for this case. The fixed
+    # charges must be written to this same file.
+    case_name = _case_name_for(case)
+    tariff_file_name = f"rate_case_values_{case_name}.json"
+    tariff_file = os.path.join(metadata_path, tariff_file_name)
+
+    # SA: Each scenario needs its own tariff file. DSO_rate_making writes
+    # flat_rate (and, for options, option_rate) back into the file it read, so
+    # sharing one file would let one scenario overwrite another's rates. Seed a
+    # missing file from the subscription tariff, which has the required
+    # structure.
+    if not os.path.isfile(tariff_file):
+        seed = os.path.join(metadata_path, "rate_case_values_Sub.json")
+        if not os.path.isfile(seed):
+            raise FileNotFoundError(
+                f"Cannot seed {tariff_file_name}: the reference file "
+                f"{seed} does not exist.")
+        shutil.copy2(seed, tariff_file)
+        print(f"Seeded {tariff_file_name} from rate_case_values_Sub.json")
+
+    # SA: The helper rewrites every factor key in one pass, so it only needs to
+    # run once per tariff file rather than once per scenario.
+    calculate_and_store_fixed_charges(
+        metadata_path, fixed_charge_factor_list, tariff_file_name)
 
     # Only subscription and options depend on the baseline multiplier and the
     # baseline variant. Every other scenario sweeps the fixed charge only.
@@ -668,6 +734,12 @@ def one_process():
     total = len(combos) * len(fixed_charge_factor_list)
     succeeded, failures = [], []
     n_done = 0
+
+    print(f"\n{'='*80}")
+    print(f"Case: {case_name}   ({case})")
+    print(f"Tariff file: {tariff_file}")
+    print(f"Scenarios to run: {total}")
+    print(f"{'='*80}")
 
     for bl_mult, mult_case in combos:
         for factor in fixed_charge_factor_list:
@@ -706,14 +778,34 @@ def one_process():
                         (folder, "missing subscription rate design"))
                     continue
 
-            try:
-                # DSO_rate_making needs base_connection_charge as a
-                # factor-keyed dict. Rebuild it before the run so the correct
-                # fixed_charge_factor is always applied.
-                calculate_and_store_fixed_charges(
-                    metadata_path, fixed_charge_factor_list,
-                    rate_scenario="subscription")
+                # SA: The strike comes from the subscription design while the
+                # fixed charges come from this run's tariff file. Verify the
+                # design was built at the same fixed_charge_factor, otherwise
+                # the two halves of the tariff are inconsistent.
+                try:
+                    with open(needed, "r") as fp:
+                        _design = json.load(fp)
+                    _dfcf = _design.get("fixed_charge_factor")
+                    if _dfcf is None:
+                        print(f"  WARNING: {os.path.basename(needed)} predates "
+                              "fixed_charge_factor recording; cannot verify "
+                              f"it matches {factor}.")
+                    elif str(_dfcf) != str(factor):
+                        print(f"SKIP [{folder}]: the subscription design was "
+                              f"built with fixed_charge_factor '{_dfcf}' but "
+                              f"this run uses '{factor}'.")
+                        failures.append(
+                            (folder,
+                             f"fixed_charge_factor mismatch: design "
+                             f"{_dfcf} vs run {factor}"))
+                        continue
+                except (OSError, ValueError) as e:
+                    print(f"SKIP [{folder}]: cannot read the subscription "
+                          f"design: {e}")
+                    failures.append((folder, f"unreadable design: {e}"))
+                    continue
 
+            try:
                 run_annual_postprocessing(
                     case_list=[case],
                     base_case_path=flat_path,
@@ -745,8 +837,6 @@ def one_process():
         for folder in succeeded:
             print(f"   OK    {folder}")
     print(f"{'='*80}")
-
-
 
 if __name__ == "__main__":
     # batch_process()

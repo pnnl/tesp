@@ -28,7 +28,7 @@ RATES_ROOT = Path(os.environ.get("RATES_SCENARIO_DIR",
 # ---- USER CHOICE: which rate scenario, and which results subfolder ----------
 # SCENARIO must be a folder under Rates_Scenario ("Subscription" or "Options").
 # RESULTS_SUBFOLDER is the folder inside it that holds the mult*_* case dirs.
-SCENARIO = "Subscription"                            # or "Options"
+SCENARIO = "Options"                            # or "Options"
 RESULTS_SUBFOLDER = "post" #or whatever the name is of the results folder is inside the scenario folder
 
 base_dir = RATES_ROOT / SCENARIO / RESULTS_SUBFOLDER
