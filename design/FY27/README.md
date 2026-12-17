@@ -39,9 +39,6 @@ Generally, the content that goes into the design folder is reflective of thinkin
 ### Execution
 - "class_execution_cd" is a proposed but not reviewed class diagram for how to manage executions.
 
-### Mechanism Design
-- "Classes for Design and Debugging" is an early proposal for how to design transactive mechanisms that has not been reviewed
-
 ### TENT Coordination
 Late in FY26 it appeared that TESP and TENT would be working towards merging codebases. The files in this folder are the outcome of those conversations. As of this writing, the plans to merge are on hold while TENT figures out it's future.
 
