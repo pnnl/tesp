@@ -3,6 +3,7 @@
 skinparam sequenceMessageAlign center
 skinparam maxMessageSize 200
 skinparam dpi 300
+scale max 30000 width
 
 title FY27 Demonstration
 

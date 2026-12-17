@@ -1,0 +1,67 @@
+/* This is a proposed output from a message-passing topology creation tool. I hope to vibe-code up a GUI that would allows users to drag-n-drop this topology. The hope is that language imprecision would be tolerated when defining the topology and the LLM could figure out how to match the federate names and messages between this document and the more formally defined inputs and outputs for each federate.
+
+The GUI is expected to define the connections between federates so the input and output strings will be identical when two federates are connected. There will be no-unmatched connections; all outputs will have a corresponding inputs. The federates may offer more inputs and outputs than are defined here but there are the ones used to build this federation.
+*/
+[
+    {
+        "group name": "HVACs",
+        "description": "Models of the physical devices representing reality",
+        "count": -1, //Indicates an unknown number of instances
+        "inputs": [
+            "outdoor air temperature",
+            "thermostat setpoint"
+        ],
+        "outputs": [
+            "HVAC state",
+            "indoor air temperature",
+        ]
+    },
+    {
+        "group name": "HVAC agents",
+        "description": "Controls HVACs and connects them to the transactive system",
+        "count": -1, //Indicates an unknown number of instances
+        "inputs": [
+            "real-time energy price",
+            "HVAC state" 
+        ],
+        "outputs": [
+            "thermostat setpoint",
+            "HVAC real-time energy bid",
+        ]
+    },
+    {
+        "group name": "DSO",
+        "description": "Runs real-time energy market",
+        "count": 1,
+        "inputs": [
+            "HVAC real-time energy bid" 
+        ],
+        "outputs": [
+            "real-time energy price",
+        ]
+    },
+    {
+        "group name": "Data server",
+        "description": "Provides pre-defined data to federation",
+        "count": 1,
+        "inputs": [ 
+        ],
+        "outputs": [
+            "outdoor air temperature",
+        ]
+    },
+    {
+        "group name": "Cosim Monitor",
+        "description": "Provides access to select data from federation during cosimulation execution",
+        "count": 1,
+        "inputs": [ 
+            "outdoor air temperature",
+            "real-time energy price",
+            "thermostat setpoint"
+        ],
+        "outputs": [
+        ]
+    }
+]
+
+    

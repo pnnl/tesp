@@ -1,0 +1,48 @@
+@startuml Execution Framework Class Diagram
+
+skinparam classAttributeIconSize 0
+
+abstract Runner {
+    + __init__(scenario_config: dict) /'Creates instances of all other objects. scenario_config has a config object for each component'/
+    + model_builder: ModelBuilder
+    + launcher: Launcher
+    + connector: Connector
+    + data_server: DataServer
+    + monitor: Monitor
+}
+
+abstract ModelBuilder {
+    + __init__(model_builder_config: dict) 
+    + build_models()
+}
+
+abstract Connector {
+    + __init__(mo_config: dict)
+    + connect_simulators()
+}
+
+
+abstract Launcher {
+    + __init__(launcher_config: dict)
+    + launch_simulators()
+}
+
+abstract DataServer {
+    + __init__(data_server_config: dict)
+}
+
+abstract Monitor {
+    + __init__(monitor_config: dict) 
+}
+
+
+
+
+Runner "1" *-- "1" ModelBuilder
+Runner "1" *-- "1" Monitor
+Runner "1" *-- "1" Launcher
+Runner "1" *-- "1" Connector
+Runner "1" *-- "1" DataServer
+
+
+@enduml

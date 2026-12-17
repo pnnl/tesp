@@ -1,0 +1,19 @@
+{
+    "name": "federate name",
+    "terminate_on_error": true,
+    "period": 1,
+    "publications": [
+        {
+        "key": "publication key",
+        "type": "type",
+        "unit": "unit"
+        }
+    ],
+    "subscriptions": [
+        {
+        "key": "key string for data source (publication)",
+        "type": "type",
+        "unit": "unit"
+        }   
+  ]
+}
