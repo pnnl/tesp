@@ -12,8 +12,8 @@ import logging
 import pprint
 import argparse
 import sys
-import hvac_new_agent
-from hvac_new_agent import HVACDSOTAssetState
+import design.FY25.agent_redesign.new_hvac_dsot_demo.hvac_new_agent as hvac_new_agent
+from design.FY25.agent_redesign.new_hvac_dsot_demo.hvac_new_agent import HVACDSOTAssetState
 import json5
 import datetime as dt
 
